@@ -1,0 +1,135 @@
+// Thin client for fixloop-api. Requests go through the Next.js /api rewrite, so the session
+// cookie is same-origin. Errors carry the API's {error: {code, message}}.
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string,
+    readonly body?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: init.method ?? "GET",
+      headers: init.body === undefined ? undefined : { "content-type": "application/json" },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection.", 0, "network");
+  }
+  const data = (await res.json().catch(() => null)) as ({ error?: { code?: string; message?: string } } & Record<string, unknown>) | null;
+  if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith("/login") && !window.location.pathname.startsWith("/signup")) {
+      // A full page load on purpose: drop all client state when the session is gone.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    }
+    throw new ApiError(data?.error?.message ?? `Request failed (${res.status})`, res.status, data?.error?.code ?? "error", data);
+  }
+  return data as T;
+}
+
+export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong");
+
+// ---- Response shapes used by the pages ----
+
+export type IssueStatus = "open" | "investigating" | "awaiting_approval" | "replied" | "fix_in_progress" | "pr_opened" | "resolved" | "closed";
+
+export interface Me {
+  user: { id: string; email: string; name: string | null };
+  role: "owner" | "member";
+  workspace: { id: string; name: string; autoInvestigate: boolean };
+}
+
+export interface IssueListItem {
+  id: string;
+  status: IssueStatus;
+  category: string | null;
+  severity: string | null;
+  summary: string | null;
+  triageStatus: string;
+  endUserName: string | null;
+  source: string;
+  lastMessage: { text: string; direction: string } | null;
+  pendingDrafts: number;
+  updatedAt: string;
+}
+
+export interface Task {
+  id: string;
+  type: "investigate" | "fix" | "connection_test";
+  state: "created" | "dispatched" | "running" | "completed" | "failed" | "cancelled" | "expired";
+  repository?: string;
+  result: unknown;
+  failureCategory: string | null;
+  failureSummary: string | null;
+  pr: { number: number; url: string; branch: string; status: string } | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface Draft {
+  id: string;
+  taskId: string | null;
+  body: string;
+  status: "draft" | "approved" | "sent" | "discarded" | "send_failed";
+  sendError: string | null;
+  sentAt: string | null;
+  createdAt: string;
+}
+
+export interface Investigation {
+  status: string;
+  diagnosis: string;
+  facts: Array<{ statement: string; evidence: Array<{ type: "sql" | "code"; ref: string }> }>;
+  hypotheses: string[];
+  draft_reply: string;
+  confidence: number;
+  suggested_next_step: string;
+  suggested_fix_repo: string | null;
+  identity_verified: boolean;
+  queries: Array<{ id: string; sql: string; row_count: number; duration_ms: number; error?: string | null }>;
+  files_examined: string[];
+}
+
+export interface IssueDetail {
+  issue: {
+    id: string;
+    status: IssueStatus;
+    category: string | null;
+    severity: string | null;
+    summary: string | null;
+    triage: Record<string, unknown> | null;
+    triageStatus: string;
+    createdAt: string;
+  };
+  conversation: {
+    source: string;
+    endUserName: string | null;
+    bot: string;
+    botActive: boolean;
+    messages: Array<{ id: string; direction: "inbound" | "outbound"; text: string; sentAt: string }>;
+  };
+  tasks: Task[];
+  drafts: Draft[];
+  timeline: Array<{ action: string; actorType: string; createdAt: string }>;
+}
+
+export interface Repo {
+  id: string;
+  fullName: string;
+  defaultBranch: string;
+  description: string | null;
+  isInvestigationHome: boolean;
+  enabled: boolean;
+  workflowStatus: "unknown" | "missing" | "present";
+  lastCheckedAt: string | null;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, errorMessage, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -91,7 +92,51 @@ export default function SettingsPage() {
         </ul>
         {isOwner && <Invites onError={setError} />}
       </Card>
+
+      {isOwner && <DeleteWorkspace name={workspace.name} />}
     </div>
+  );
+}
+
+function DeleteWorkspace({ name }: { name: string }) {
+  const router = useRouter();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function remove() {
+    if (!window.confirm(`Delete ${name} and all its data? This can't be undone.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/workspace", { method: "DELETE", body: { confirmName: typed } });
+      router.push("/signup");
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Delete workspace">
+      <div className="flex flex-col gap-2 text-sm">
+        <p className="text-zinc-600">
+          Deletes every conversation, issue, job, draft and log entry, removes the Telegram webhook, uninstalls the GitHub App, and deletes the accounts of members who aren&apos;t in another workspace. Pull requests already opened stay in your repositories.
+        </p>
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-zinc-500">
+            Type <b>{name}</b> to confirm
+          </span>
+          <input className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </label>
+        <ErrorText>{error}</ErrorText>
+        <div>
+          <Button variant="danger" disabled={busy || typed.trim() !== name} onClick={remove}>
+            {busy ? "Deleting…" : "Delete workspace"}
+          </Button>
+        </div>
+      </div>
+    </Card>
   );
 }
 

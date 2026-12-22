@@ -71,9 +71,18 @@ export interface Task {
   result: unknown;
   failureCategory: string | null;
   failureSummary: string | null;
-  pr: { number: number; url: string; branch: string; status: string } | null;
+  pr: { number: number; url: string; branch: string; status: "open" | "closed" | "merged" | "not_created" } | null;
   createdAt: string;
   finishedAt: string | null;
+}
+
+export interface FixResult {
+  status: "pr_opened" | "no_change" | "scope_violation" | "tests_failed" | "failed";
+  summary: string;
+  files_changed: { path: string; additions: number; deletions: number }[];
+  tests: { status: "passed" | "failed" | "not_run" | "timed_out" | "not_configured"; command: string | null; output_excerpt: string | null };
+  pr: { number: number; url: string; branch: string; draft: boolean } | null;
+  violations?: string[];
 }
 
 export interface Draft {
@@ -109,6 +118,8 @@ export interface IssueDetail {
     summary: string | null;
     triage: Record<string, unknown> | null;
     triageStatus: string;
+    suggestedRepoId: string | null;
+    targetRepoId: string | null;
     createdAt: string;
   };
   conversation: {

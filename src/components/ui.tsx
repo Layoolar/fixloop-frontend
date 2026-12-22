@@ -55,6 +55,14 @@ const BADGE_COLORS: Record<string, string> = {
   critical: "bg-red-100 text-red-800",
   medium: "bg-amber-50 text-amber-700",
   low: "bg-zinc-100 text-zinc-600",
+  merged: "bg-violet-50 text-violet-700",
+  passed: "bg-emerald-50 text-emerald-700",
+  timed_out: "bg-red-50 text-red-700",
+  tests_failed: "bg-red-50 text-red-700",
+  scope_violation: "bg-red-50 text-red-700",
+  no_change: "bg-zinc-100 text-zinc-600",
+  not_run: "bg-zinc-100 text-zinc-600",
+  not_configured: "bg-zinc-100 text-zinc-600",
 };
 
 export function Badge({ value, label }: { value: string; label?: string }) {

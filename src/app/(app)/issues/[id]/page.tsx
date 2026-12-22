@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { api, errorMessage, type Draft, type Investigation, type IssueDetail, type Task } from "@/lib/api";
+import { api, errorMessage, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type Task } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
@@ -95,6 +95,8 @@ export default function IssuePage() {
 
         <div className="flex flex-col gap-4 lg:col-span-2">
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
+          <FixCard issue={issue} tasks={tasks.filter((t) => t.type === "fix")} onChange={load} />
+
           <TriageCard triage={issue.triage} status={issue.triageStatus} />
           <Card title="Timeline">
             <ol className="flex flex-col gap-1.5 text-sm">
@@ -298,6 +300,130 @@ function InvestigationCard({ task, onChange }: { task: Task; onChange: () => Pro
       )}
       {task.state === "completed" && !result && <p className="text-sm text-zinc-500">Finished without a result.</p>}
     </Card>
+  );
+}
+
+function FixCard({ issue, tasks, onChange }: { issue: IssueDetail["issue"]; tasks: Task[]; onChange: () => Promise<void> }) {
+  const { data: repoData } = useApi<{ repositories: Repo[] }>("/github/repositories");
+  const repos = (repoData?.repositories ?? []).filter((r) => r.enabled);
+  const [picked, setPicked] = useState("");
+  const [notes, setNotes] = useState("");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const latest = tasks[0];
+  const running = latest && ACTIVE.includes(latest.state);
+  const defaultRepo = [issue.targetRepoId, issue.suggestedRepoId].find((id) => id && repos.some((r) => r.id === id)) ?? repos[0]?.id ?? "";
+  const repoId = picked || defaultRepo;
+
+  async function create() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/issues/${issue.id}/fix`, { method: "POST", body: { repositoryId: repoId, notes: notes.trim() || null, requestId: crypto.randomUUID() } });
+      setOpen(false);
+      setNotes("");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+      await onChange();
+    }
+  }
+
+  return (
+    <Card title="Code fix" actions={latest && <Badge value={latest.state} />}>
+      <div className="flex flex-col gap-3 text-sm">
+        {latest && <FixResultView task={latest} />}
+        {!open && !running && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-zinc-500">{latest ? "Need another attempt?" : "Runs in your GitHub Actions and opens a pull request. Nothing is merged."}</p>
+            <Button variant="secondary" disabled={repos.length === 0} onClick={() => setOpen(true)}>
+              {latest ? "New fix" : "Create fix"}
+            </Button>
+          </div>
+        )}
+        {repos.length === 0 && <p className="text-xs text-zinc-500">Enable a repository in Setup first.</p>}
+        {open && (
+          <div className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-zinc-600">Repository</span>
+              <select className={inputClass} value={repoId} onChange={(e) => setPicked(e.target.value)}>
+                {repos.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.fullName}
+                    {r.id === issue.suggestedRepoId ? " (suggested)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-zinc-600">Notes for the agent (optional)</span>
+              <textarea className={inputClass} rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. the bug is in the checkout total; keep the change small" />
+            </label>
+            <ErrorText>{error}</ErrorText>
+            <div className="flex gap-2">
+              <Button disabled={busy || !repoId} onClick={create}>
+                {busy ? "Starting…" : "Start fix"}
+              </Button>
+              <Button variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function FixResultView({ task }: { task: Task }) {
+  const result = task.state === "completed" ? (task.result as FixResult | null) : null;
+  if (ACTIVE.includes(task.state)) return <p className="text-zinc-500">Running in your GitHub Actions ({task.repository}). This page updates by itself.</p>;
+  if (task.state === "failed" || task.state === "expired") {
+    return (
+      <ErrorText>
+        {task.failureCategory?.replace(/_/g, " ")}: {task.failureSummary ?? "No details"}
+      </ErrorText>
+    );
+  }
+  if (!result) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge value={result.status} />
+        <Badge value={result.tests.status} label={`tests ${result.tests.status.replace(/_/g, " ")}`} />
+        {task.pr && <Badge value={task.pr.status} label={`PR ${task.pr.status}`} />}
+      </div>
+      {task.pr && (
+        <a href={task.pr.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
+          #{task.pr.number} · {task.pr.branch}
+          {result.pr?.draft ? " (draft)" : ""} ↗
+        </a>
+      )}
+      <p className="whitespace-pre-wrap text-zinc-800">{result.summary}</p>
+      {result.violations && result.violations.length > 0 && (
+        <p className="text-red-700">Touched protected paths: {result.violations.join(", ")}</p>
+      )}
+      {result.files_changed.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-500">Files changed ({result.files_changed.length})</summary>
+          <ul className="mt-2 font-mono text-xs text-zinc-600">
+            {result.files_changed.map((f) => (
+              <li key={f.path}>
+                {f.path} <span className="text-emerald-700">+{f.additions}</span> <span className="text-red-700">-{f.deletions}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {result.tests.output_excerpt && (
+        <details>
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-500">Test output{result.tests.command ? ` (${result.tests.command})` : ""}</summary>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-zinc-50 p-2 text-xs">{result.tests.output_excerpt}</pre>
+        </details>
+      )}
+    </div>
   );
 }
 

@@ -106,6 +106,10 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
             New here? <Link className="text-zinc-900 underline" href="/signup">Create a workspace</Link>
           </>
         )}
+        {" · "}
+        <Link className="text-zinc-900 underline" href="/docs">
+          How it works
+        </Link>
       </p>
     </main>
   );

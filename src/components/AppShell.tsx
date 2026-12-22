@@ -51,6 +51,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
             <div className="ml-auto flex items-center gap-3 text-sm text-zinc-500">
+              <Link href="/docs" className="hover:text-zinc-900">
+                Docs
+              </Link>
               {me && <span>{me.workspace.name}</span>}
               <button onClick={logout} className="hover:text-zinc-900">
                 Log out

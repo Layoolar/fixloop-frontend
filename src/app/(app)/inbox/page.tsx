@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import type { IssueListItem } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Badge, Empty, ErrorText, Spinner, timeAgo } from "@/components/ui";
@@ -14,8 +15,19 @@ const FILTERS = [
   { key: "all", label: "All", statuses: "" },
 ] as const;
 
+type FilterKey = (typeof FILTERS)[number]["key"];
+
 export default function InboxPage() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("needs_you");
+  return (
+    <Suspense fallback={<Spinner />}>
+      <Inbox />
+    </Suspense>
+  );
+}
+
+function Inbox() {
+  const view = useSearchParams().get("view");
+  const [filter, setFilter] = useState<FilterKey>(FILTERS.find((f) => f.key === view)?.key ?? "needs_you");
   const statuses = FILTERS.find((f) => f.key === filter)!.statuses;
   const { data, error } = useApi<{ issues: IssueListItem[] }>(`/issues${statuses ? `?status=${statuses}` : ""}`, 15000);
   const issues = data?.issues ?? null;

@@ -12,7 +12,11 @@ const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext);
 
 const NAV = [
+  { href: "/overview", label: "Overview" },
   { href: "/inbox", label: "Inbox" },
+  { href: "/jobs", label: "Jobs" },
+  { href: "/integrations", label: "Integrations" },
+  { href: "/settings", label: "Settings" },
   { href: "/setup", label: "Setup" },
 ];
 
@@ -32,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-full flex-1 flex-col">
         <header className="border-b border-zinc-200 bg-white">
           <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3">
-            <Link href="/inbox" className="font-semibold">
+            <Link href="/overview" className="font-semibold">
               {PRODUCT.name}
             </Link>
             <nav className="flex gap-4 text-sm">

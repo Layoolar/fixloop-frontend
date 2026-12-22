@@ -71,9 +71,65 @@ export interface Task {
   result: unknown;
   failureCategory: string | null;
   failureSummary: string | null;
+  failureHelp: FailureHelp | null;
+  issueId?: string | null;
+  issueSummary?: string | null;
+  runUrl?: string | null;
   pr: { number: number; url: string; branch: string; status: "open" | "closed" | "merged" | "not_created" } | null;
   createdAt: string;
   finishedAt: string | null;
+}
+
+export interface FailureHelp {
+  title: string;
+  fix: string;
+  copy?: string;
+}
+
+export interface SetupStep {
+  key: "telegram" | "github" | "repositories" | "workflow" | "connection_test";
+  state: "done" | "todo" | "action_needed";
+  detail: string;
+  fix?: string;
+  copy?: string;
+}
+
+export interface SetupStatus {
+  steps: SetupStep[];
+  complete: boolean;
+}
+
+export interface ActivityEvent {
+  action: string;
+  actorType: string;
+  targetType: string | null;
+  targetId: string | null;
+  createdAt: string;
+  metadata: Record<string, unknown> | null;
+}
+
+export interface Overview {
+  issues: Partial<Record<IssueStatus, number>>;
+  jobs: { running: number; failedLast7Days: number };
+  prsOpen: number;
+  setupComplete: boolean;
+  activity: ActivityEvent[];
+}
+
+export interface Integrations {
+  telegram: Array<{ id: string; botUsername: string; status: string; createdAt: string }>;
+  github: Array<{ id: string; accountLogin: string; accountType: string; status: string; createdAt: string }>;
+}
+
+export interface ReposResponse {
+  repositories: Repo[];
+  workflowFile: string;
+  workflowTemplate: string;
+}
+
+export interface WorkspaceInfo {
+  workspace: { id: string; name: string; autoInvestigate: boolean };
+  members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member" }>;
 }
 
 export interface FixResult {

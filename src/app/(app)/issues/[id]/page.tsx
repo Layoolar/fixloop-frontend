@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api, errorMessage, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type Task } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { FailureBox } from "@/components/integrations";
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const ACTIVE = ["created", "dispatched", "running"];
@@ -223,9 +224,7 @@ function InvestigationCard({ task, onChange }: { task: Task; onChange: () => Pro
       {ACTIVE.includes(task.state) && <p className="text-sm text-zinc-500">Running in your GitHub Actions ({task.repository}). This page updates by itself.</p>}
       {(task.state === "failed" || task.state === "expired") && (
         <div className="flex flex-col gap-2">
-          <ErrorText>
-            {task.failureCategory?.replace(/_/g, " ")}: {task.failureSummary ?? "No details"}
-          </ErrorText>
+          <FailureBox task={task} />
           <div>
             <Button variant="secondary" disabled={busy} onClick={retry}>
               Retry
@@ -380,13 +379,7 @@ function FixCard({ issue, tasks, onChange }: { issue: IssueDetail["issue"]; task
 function FixResultView({ task }: { task: Task }) {
   const result = task.state === "completed" ? (task.result as FixResult | null) : null;
   if (ACTIVE.includes(task.state)) return <p className="text-zinc-500">Running in your GitHub Actions ({task.repository}). This page updates by itself.</p>;
-  if (task.state === "failed" || task.state === "expired") {
-    return (
-      <ErrorText>
-        {task.failureCategory?.replace(/_/g, " ")}: {task.failureSummary ?? "No details"}
-      </ErrorText>
-    );
-  }
+  if (task.state === "failed" || task.state === "expired") return <FailureBox task={task} />;
   if (!result) return null;
   return (
     <div className="flex flex-col gap-2">

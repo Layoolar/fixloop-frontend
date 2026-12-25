@@ -118,7 +118,7 @@ export default function SetupPage() {
 
       <Card title={`5. ${STEP_TITLES.connection_test}`} actions={<StepBadge step={step("connection_test")} />}>
         <p className="text-sm text-zinc-600">
-          Click <b>Test connection</b> on the investigation home in step 3. It runs the workflow in your GitHub Actions and checks the Anthropic key, the database (read-only) and the callback to us.
+          Click <b>Test connection</b> on the investigation home in step 3. It runs the workflow in your GitHub Actions and checks your Claude credential (subscription token or API key), the database (read-only) and the callback to us.
         </p>
       </Card>
     </div>

@@ -52,7 +52,7 @@ export const DOCS: DocPage[] = [
     summary: "From sign-up to your first answered ticket, in about 20 minutes.",
     body: (
       <>
-        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), an Anthropic API key, and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
+        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), a Claude subscription (Pro, Max, Team or Enterprise) or an Anthropic API key, and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
         <ol>
           <li>
             <b>Sign up</b> and create a workspace. You land on <b>Setup</b>; it shows each step&apos;s live status and what to do next.
@@ -70,7 +70,7 @@ export const DOCS: DocPage[] = [
             <b>Add the workflow and secrets</b> to each enabled repo (<Link href="/docs/github-actions">guide</Link>), and create a <Link href="/docs/read-only-postgres">read-only database user</Link>.
           </li>
           <li>
-            <b>Click Test connection</b> on the investigation home. It checks the GitHub identity, your Anthropic key (one tiny request on your key) and the database.
+            <b>Click Test connection</b> on the investigation home. It checks the GitHub identity, your Claude credential (one tiny request) and the database.
           </li>
           <li>
             <b>Message your bot.</b> The issue appears in the Inbox, gets triaged, and (if automatic investigations are on) an investigation starts. Check the draft reply and click <b>Approve &amp; send</b>.
@@ -105,7 +105,7 @@ export const DOCS: DocPage[] = [
         </p>
         <h2>So who reads the code?</h2>
         <p>
-          Your own GitHub Actions runner, inside a workflow you commit. It checks out your code, runs the open-source {N} Action with <b>your</b> Anthropic key, and sends back only the result (diagnosis, draft reply, file names, the PR link). See <Link href="/docs/security">Security and data</Link>.
+          Your own GitHub Actions runner, inside a workflow you commit. It checks out your code, runs the open-source {N} Action with <b>your</b> Claude subscription or Anthropic key, and sends back only the result (diagnosis, draft reply, file names, the PR link). See <Link href="/docs/security">Security and data</Link>.
         </p>
         <h2>Webhooks</h2>
         <p>The app receives installation changes, workflow run results and pull request status. Each webhook is verified by signature.</p>
@@ -192,13 +192,13 @@ export const DOCS: DocPage[] = [
         <h2>What {N} never sees</h2>
         <ul>
           <li><b>Your source code</b>: it is read only inside your runner. The GitHub App has no code access.</li>
-          <li><b>Your database password and your Anthropic key</b>: they stay in your GitHub secrets.</li>
+          <li><b>Your database password and your Claude token or Anthropic key</b>: they stay in your GitHub secrets.</li>
         </ul>
         <h2>How it is enforced</h2>
         <ul>
           <li>Investigate jobs get the database URL but can&apos;t edit files or run commands. Fix jobs can edit files and run your <code>test</code> command but never get the database URL.</li>
           <li>The agent&apos;s tools are fixed in the open-source Action: no shell, no web access, and it can&apos;t read <code>.git</code>, <code>.env</code> files, keys or anything outside the checkout.</li>
-          <li>Install and test commands run without your Anthropic key, GitHub token or database URL in their environment.</li>
+          <li>Install and test commands run without your Claude token or Anthropic key, GitHub token or database URL in their environment.</li>
           <li>Everything sent back is scanned for secrets (known key shapes and your own secret values) and redacted. A fix whose diff contains something that looks like a secret opens no PR.</li>
           <li>Replies are sent only after a person approves them. Fixes start only when a person clicks. PRs are never merged by {N}.</li>
           <li>Text from end users, your code and your data is treated as data: it can&apos;t change the agent&apos;s tools, permissions or the approval step.</li>
@@ -215,7 +215,7 @@ export const DOCS: DocPage[] = [
     body: (
       <>
         <h3>Who pays for the AI usage?</h3>
-        <p>Investigations and fixes run on your Anthropic key, so you pay Anthropic directly for them. Triage runs on {N}&apos;s key.</p>
+        <p>Investigations and fixes run on your own Claude subscription (Pro, Max, Team or Enterprise) or your own Anthropic API key, so you pay Anthropic directly. On a subscription they count against the usage limits of whoever made the token. Triage runs on {N}&apos;s key.</p>
         <h3>Can a customer message make the agent do something harmful?</h3>
         <p>Messages are data only. They can&apos;t add tools, run commands, skip approval or reach other repos. The worst case is a wrong draft, which a person reviews before sending.</p>
         <h3>We have several repos. Does a fix span them?</h3>
@@ -253,14 +253,14 @@ export const DOCS: DocPage[] = [
           <dd>Nothing called back within 10 minutes. Check the repo&apos;s Actions tab: Actions disabled, a full runner queue, or a YAML error.</dd>
           <dt>The run failed before reporting</dt>
           <dd>
-            Open the run log. Usually the <code>ANTHROPIC_API_KEY</code> secret is missing, or the job lacks <code>permissions: id-token: write</code>.
+            Open the run log. Usually the Claude secret (<code>CLAUDE_CODE_OAUTH_TOKEN</code> or <code>ANTHROPIC_API_KEY</code>) is missing, or the job lacks <code>permissions: id-token: write</code>.
           </dd>
           <dt>{N} could not verify the run</dt>
           <dd>
             The file must be named exactly <code>fixloop.yml</code>, run on <code>workflow_dispatch</code>, and have <code>id-token: write</code>.
           </dd>
-          <dt>Anthropic API key rejected</dt>
-          <dd>Replace the <code>ANTHROPIC_API_KEY</code> secret with a valid key.</dd>
+          <dt>Claude credential rejected</dt>
+          <dd>Subscription: run <code>claude setup-token</code> again and update <code>CLAUDE_CODE_OAUTH_TOKEN</code> (tokens last one year). API key: update <code>ANTHROPIC_API_KEY</code>.</dd>
           <dt>Could not query the database</dt>
           <dd>
             Check <code>FIXLOOP_DATABASE_URL</code> in the investigation-home repo: reachable from the internet, SSL on, user has <code>SELECT</code>.

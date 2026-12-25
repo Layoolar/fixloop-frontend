@@ -248,7 +248,17 @@ export function WorkflowInstructions({ template, file }: { template: string; fil
           Save this file as <code>{file}</code> on the default branch of each enabled repo.
         </li>
         <li>
-          Add the secret <code>ANTHROPIC_API_KEY</code> <CopyButton text="ANTHROPIC_API_KEY" /> (an organization secret covers every repo). We never see it.
+          Add one Claude secret. We never see it.
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            <li>
+              <b>Use your Claude subscription</b> (Pro, Max, Team or Enterprise): run <code>claude setup-token</code> in your terminal and save the token as{" "}
+              <code>CLAUDE_CODE_OAUTH_TOKEN</code> <CopyButton text="CLAUDE_CODE_OAUTH_TOKEN" />. Runs count against the usage limits of whoever made the token. It lasts one year.
+            </li>
+            <li>
+              <b>Or use an API key</b>: save it as <code>ANTHROPIC_API_KEY</code> <CopyButton text="ANTHROPIC_API_KEY" /> (an organization secret covers every repo).
+            </li>
+          </ul>
+          If both are set, the subscription token is used.
         </li>
         <li>
           In the investigation-home repo only, add <code>FIXLOOP_DATABASE_URL</code> <CopyButton text="FIXLOOP_DATABASE_URL" />: a <b>read-only</b> Postgres user (SQL below).

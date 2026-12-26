@@ -57,8 +57,11 @@ export interface IssueListItem {
   summary: string | null;
   triageStatus: string;
   endUserName: string | null;
+  chatType: "private" | "group";
+  chatTitle: string | null;
+  clientName: string | null;
   source: string;
-  lastMessage: { text: string; direction: string } | null;
+  lastMessage: { text: string; direction: string; senderName: string | null } | null;
   pendingDrafts: number;
   updatedAt: string;
 }
@@ -128,7 +131,7 @@ export interface ReposResponse {
 }
 
 export interface WorkspaceInfo {
-  workspace: { id: string; name: string; autoInvestigate: boolean };
+  workspace: { id: string; name: string; autoInvestigate: boolean; clientScopeHint: string | null };
   members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member" }>;
 }
 
@@ -179,15 +182,56 @@ export interface IssueDetail {
     createdAt: string;
   };
   conversation: {
+    id: string;
     source: string;
+    chatType: "private" | "group";
+    title: string | null;
+    audience: "customer" | "internal";
+    client: { id: string; name: string } | null;
     endUserName: string | null;
     bot: string;
     botActive: boolean;
-    messages: Array<{ id: string; direction: "inbound" | "outbound"; text: string; sentAt: string }>;
+    messages: Array<{ id: string; direction: "inbound" | "outbound"; text: string; sentAt: string; senderName: string | null; senderRef: string | null }>;
   };
+  trust: { level: TrustLevel; client: { name: string; ref: string | null } | null; customerRef: string | null; sharing: string };
+  people: Contact[];
   tasks: Task[];
   drafts: Draft[];
   timeline: Array<{ action: string; actorType: string; createdAt: string }>;
+}
+
+export type TrustLevel = "internal" | "client_staff" | "verified_customer" | "unverified";
+export type ContactRole = "unknown" | "end_customer" | "client_staff" | "internal";
+
+export interface Client {
+  id: string;
+  name: string;
+  externalRef: string | null;
+  chats?: number;
+  people?: number;
+}
+
+export interface Contact {
+  id: string;
+  ref: string;
+  name: string | null;
+  username: string | null;
+  role: ContactRole;
+  client: { id: string; name: string } | null;
+  customerRef: string | null;
+  verified: boolean;
+  verifiedAt: string | null;
+  notes: string | null;
+}
+
+export interface ChatSummary {
+  id: string;
+  chatType: "private" | "group";
+  title: string | null;
+  audience: "customer" | "internal";
+  client: { id: string; name: string } | null;
+  openIssues: number;
+  lastMessageAt: string;
 }
 
 export interface Repo {

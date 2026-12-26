@@ -68,7 +68,8 @@ function Inbox() {
               <Link href={`/issues/${i.id}`} className="flex items-start gap-4 px-4 py-3 hover:bg-zinc-50">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{i.endUserName ?? "Unknown user"}</span>
+                    <span className="font-medium">{i.chatType === "group" ? (i.chatTitle ?? "Group chat") : (i.endUserName ?? "Unknown user")}</span>
+                    {i.clientName && <Badge value="unknown" label={i.clientName} />}
                     <Badge value={i.status} />
                     {i.severity && <Badge value={i.severity} />}
                     {i.pendingDrafts > 0 && <Badge value="draft" label="draft ready" />}
@@ -76,7 +77,7 @@ function Inbox() {
                   <p className="mt-0.5 truncate text-sm text-zinc-700">{i.summary ?? (i.triageStatus === "pending" ? "Triaging…" : "No summary")}</p>
                   {i.lastMessage && (
                     <p className="mt-0.5 truncate text-xs text-zinc-500">
-                      {i.lastMessage.direction === "outbound" ? "You: " : ""}
+                      {i.lastMessage.direction === "outbound" ? "You: " : i.chatType === "group" && i.lastMessage.senderName ? `${i.lastMessage.senderName}: ` : ""}
                       {i.lastMessage.text}
                     </p>
                   )}

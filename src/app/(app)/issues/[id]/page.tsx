@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { api, errorMessage, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type Task } from "@/lib/api";
+import { api, errorMessage, type Client, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type Task } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { FailureBox } from "@/components/integrations";
+import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/components/people";
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const ACTIVE = ["created", "dispatched", "running"];
@@ -39,6 +40,8 @@ export default function IssuePage() {
 
   if (!data) return error ? <ErrorText>{error}</ErrorText> : <Spinner />;
   const { issue, conversation, tasks, drafts, timeline } = data;
+  const isGroup = conversation.chatType === "group";
+  const chatName = isGroup ? (conversation.title ?? "Group chat") : (conversation.endUserName ?? "Unknown user");
   const investigation = tasks.find((t) => t.type === "investigate");
   const pendingDraft = drafts.find((d) => d.status === "draft" || d.status === "send_failed" || d.status === "approved");
 
@@ -50,7 +53,8 @@ export default function IssuePage() {
             ← Inbox
           </Link>
           <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
-            {conversation.endUserName ?? "Unknown user"} <Badge value={issue.status} />
+            {chatName} <Badge value={issue.status} />
+            {conversation.client && <Badge value="unknown" label={conversation.client.name} />}
             {issue.severity && <Badge value={issue.severity} />}
           </h1>
           <p className="mt-1 text-sm text-zinc-600">{issue.summary ?? "Not triaged yet"}</p>
@@ -79,11 +83,12 @@ export default function IssuePage() {
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="flex flex-col gap-4 lg:col-span-3">
-          <Card title={`Conversation · Telegram @${conversation.bot}`}>
+          <Card title={`${isGroup ? "Group" : "Conversation"} · Telegram @${conversation.bot}`}>
             <ol className="flex flex-col gap-2">
               {conversation.messages.map((m) => (
                 <li key={m.id} className={`flex ${m.direction === "outbound" ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.direction === "outbound" ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-900"}`}>
+                    {isGroup && m.direction === "inbound" && m.senderName && <p className="mb-0.5 text-xs font-medium text-zinc-600">{m.senderName}</p>}
                     <p className="whitespace-pre-wrap break-words">{m.text}</p>
                     <p className={`mt-1 text-[11px] ${m.direction === "outbound" ? "text-zinc-400" : "text-zinc-500"}`}>{timeAgo(m.sentAt)}</p>
                   </div>
@@ -91,10 +96,11 @@ export default function IssuePage() {
               ))}
             </ol>
           </Card>
-          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} endUser={conversation.endUserName} onChange={load} />
+          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} endUser={chatName} onChange={load} />
         </div>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
+          <WhoCard data={data} onChange={load} />
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
           <FixCard issue={issue} tasks={tasks.filter((t) => t.type === "fix")} onChange={load} />
 
@@ -114,6 +120,44 @@ export default function IssuePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function WhoCard({ data, onChange }: { data: IssueDetail; onChange: () => Promise<void> }) {
+  const { data: clientData } = useApi<{ clients: Client[] }>("/directory/clients");
+  const [changed, setChanged] = useState(false);
+  const clients = clientData?.clients ?? [];
+  const { conversation, trust, people } = data;
+  const saved = () => {
+    setChanged(true);
+    void onChange();
+  };
+  return (
+    <Card title="Who is asking" actions={<Badge value={trust.level === "unverified" ? "failed" : "completed"} label={TRUST_LABEL[trust.level]} />}>
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-zinc-600">
+          {TRUST_HELP[trust.level]}
+          {trust.client ? ` (${trust.client.name})` : ""}
+        </p>
+        {conversation.chatType === "group" && (
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-zinc-600">This group belongs to</span>
+            <ChatSettings chat={conversation} clients={clients} onSaved={saved} />
+            {clients.length === 0 && (
+              <span className="text-xs text-zinc-500">
+                Add the client on the <Link href="/clients" className="underline">Clients</Link> page first.
+              </span>
+            )}
+          </label>
+        )}
+        {conversation.chatType === "private" &&
+          people.map((p) => <PersonEditor key={`${p.id}-${p.role}-${p.client?.id}-${p.verified}`} person={p} clients={clients} onSaved={saved} />)}
+        {conversation.chatType === "group" && people.length > 0 && (
+          <p className="text-xs text-zinc-500">In this issue: {people.map((p) => p.name ?? "Unknown").join(", ")}</p>
+        )}
+        {changed && <p className="text-xs text-emerald-700">Saved. Click &quot;Investigate again&quot; to redo the draft with this.</p>}
+      </div>
+    </Card>
   );
 }
 

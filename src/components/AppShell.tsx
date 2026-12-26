@@ -14,6 +14,7 @@ export const useMe = () => useContext(MeContext);
 const NAV = [
   { href: "/overview", label: "Overview" },
   { href: "/inbox", label: "Inbox" },
+  { href: "/clients", label: "Clients" },
   { href: "/jobs", label: "Jobs" },
   { href: "/integrations", label: "Integrations" },
   { href: "/settings", label: "Settings" },

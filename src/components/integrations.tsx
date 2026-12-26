@@ -1,25 +1,23 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { api, errorMessage, type Integrations, type Repo, type Task } from "@/lib/api";
+import { api, errorMessage, type Client, type GroupLink, type Integrations, type Repo, type Task } from "@/lib/api";
 import { CopyButton } from "./CopyButton";
 import { Badge, Button, ErrorText, inputClass } from "./ui";
 
-/** Telegram bot: connect with a BotFather token, or disconnect. */
+/** Telegram: use the Fixloop bot (no BotFather) or your own, then connect groups and share the customer link. */
 export function TelegramPanel({ integrations, onChange }: { integrations: Integrations; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showOwn, setShowOwn] = useState(!integrations.sharedBot);
   const bots = integrations.telegram.filter((t) => t.status !== "removed");
+  const active = bots.find((t) => t.status === "active");
 
-  async function connect(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const token = String(new FormData(form).get("botToken") ?? "").trim();
+  async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setError("");
     try {
-      await api("/integrations/telegram", { method: "POST", body: { botToken: token } });
-      form.reset();
+      await fn();
       onChange();
     } catch (err) {
       setError(errorMessage(err));
@@ -28,27 +26,80 @@ export function TelegramPanel({ integrations, onChange }: { integrations: Integr
     }
   }
 
+  async function connectOwn(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const token = String(new FormData(form).get("botToken") ?? "").trim();
+    await run(async () => {
+      await api("/integrations/telegram", { method: "POST", body: { botToken: token } });
+      form.reset();
+    });
+  }
+
   return (
     <div className="flex flex-col gap-3 text-sm">
       {bots.map((t) => (
         <div key={t.id} className="flex items-center justify-between">
           <span>
-            @{t.botUsername} <Badge value={t.status === "active" ? "present" : "missing"} label={t.status} />
+            @{t.botUsername} {t.kind === "shared" && <span className="text-zinc-400">(Fixloop bot)</span>}{" "}
+            <Badge value={t.status === "active" ? "present" : "missing"} label={t.status} />
           </span>
           <Button
             variant="danger"
             onClick={async () => {
               if (!window.confirm(`Disconnect @${t.botUsername}? New messages will stop arriving.`)) return;
-              await api(`/integrations/telegram/${t.id}`, { method: "DELETE" }).catch((err) => setError(errorMessage(err)));
-              onChange();
+              await run(() => api(`/integrations/telegram/${t.id}`, { method: "DELETE" }));
             }}
           >
             Disconnect
           </Button>
         </div>
       ))}
-      {bots.every((t) => t.status !== "active") && (
-        <form onSubmit={connect} className="flex flex-col gap-2">
+
+      {active?.startLink && (
+        <div className="flex flex-col gap-1 rounded border border-zinc-200 p-3">
+          <span className="font-medium">Customer link</span>
+          <span className="text-zinc-500">Put this on your site or app. Anyone who opens it can message your support team.</span>
+          <div className="flex items-center gap-2">
+            <code className="truncate">{active.startLink}</code>
+            <CopyButton text={active.startLink} />
+            <button
+              type="button"
+              className="text-xs text-zinc-500 underline"
+              onClick={() => {
+                if (window.confirm("Make a new link? The old link stops working; chats already started keep working.")) {
+                  void run(() => api(`/integrations/telegram/${active.id}/start-link`, { method: "POST", body: {} }));
+                }
+              }}
+            >
+              New link
+            </button>
+          </div>
+        </div>
+      )}
+
+      {active && <GroupLinker botId={active.id} />}
+
+      {!active && integrations.sharedBot && (
+        <div className="flex flex-col gap-2">
+          <p className="text-zinc-500">
+            Use <b>@{integrations.sharedBot.username}</b>, the Fixloop bot. Nothing to create: add it to your client groups and share your customer link.
+          </p>
+          <div>
+            <Button disabled={busy} onClick={() => run(() => api("/integrations/telegram/shared", { method: "POST", body: {} }))}>
+              {busy ? "Connecting…" : "Use the Fixloop bot"}
+            </Button>
+          </div>
+          {!showOwn && (
+            <button type="button" className="self-start text-xs text-zinc-500 underline" onClick={() => setShowOwn(true)}>
+              Use your own bot instead (your name and picture)
+            </button>
+          )}
+        </div>
+      )}
+
+      {!active && showOwn && (
+        <form onSubmit={connectOwn} className="flex flex-col gap-2">
           <p className="text-zinc-500">
             Create a bot with <b>@BotFather</b> (<code>/newbot</code>) and paste its token. For group chats, also run <code>/setprivacy</code> → Disable.
           </p>
@@ -59,6 +110,60 @@ export function TelegramPanel({ integrations, onChange }: { integrations: Integr
             </Button>
           </div>
         </form>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
+/** Makes a one-time link that adds the bot to a group and ties the group to a client (or marks it as the team group). */
+function GroupLinker({ botId }: { botId: string }) {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [target, setTarget] = useState("");
+  const [link, setLink] = useState<GroupLink | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<{ clients: Client[] }>("/directory/clients").then((r) => setClients(r.clients), () => setClients([]));
+  }, []);
+
+  async function create() {
+    setError("");
+    try {
+      const body = target === "team" ? { audience: "internal" } : target ? { clientId: target } : {};
+      setLink(await api<GroupLink>(`/integrations/telegram/${botId}/group-links`, { method: "POST", body }));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded border border-zinc-200 p-3">
+      <span className="font-medium">Connect a group</span>
+      <div className="flex gap-2">
+        <select value={target} onChange={(e) => { setTarget(e.target.value); setLink(null); }} className={inputClass}>
+          <option value="">A customer group (choose the client later)</option>
+          {clients.map((c) => (
+            <option key={c.id} value={c.id}>
+              Client: {c.name}
+            </option>
+          ))}
+          <option value="team">Your own team&apos;s group</option>
+        </select>
+        <Button variant="secondary" onClick={create}>
+          Make link
+        </Button>
+      </div>
+      {link && (
+        <div className="flex flex-col gap-1 text-zinc-600">
+          <a href={link.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 underline">
+            Add the bot to a group
+          </a>
+          <span>
+            Bot already in the group? Post this there: <code>{link.command}</code> <CopyButton text={link.command} />
+          </span>
+          <span className="text-xs text-zinc-400">Works once, for 24 hours.</span>
+        </div>
       )}
       <ErrorText>{error}</ErrorText>
     </div>

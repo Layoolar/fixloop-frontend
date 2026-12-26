@@ -119,8 +119,27 @@ export interface Overview {
   activity: ActivityEvent[];
 }
 
+export interface TelegramBot {
+  id: string;
+  /** own: the workspace's bot from BotFather. shared: the Fixloop bot. */
+  kind: "own" | "shared";
+  botUsername: string;
+  status: string;
+  createdAt: string;
+  /** Shared bot: the link customers open to start a private chat. */
+  startLink: string | null;
+}
+
+export interface GroupLink {
+  url: string;
+  command: string;
+  expiresAt: string;
+}
+
 export interface Integrations {
-  telegram: Array<{ id: string; botUsername: string; status: string; createdAt: string }>;
+  telegram: TelegramBot[];
+  /** Set when this server offers the Fixloop bot. */
+  sharedBot: { username: string } | null;
   github: Array<{ id: string; accountLogin: string; accountType: string; status: string; createdAt: string }>;
 }
 

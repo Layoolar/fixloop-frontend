@@ -5,6 +5,7 @@ import { api, errorMessage, type ChatSummary, type Client, type Contact, type Wo
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { ChatSettings, PersonEditor } from "@/components/people";
+import { CopyButton } from "@/components/CopyButton";
 import { Button, Card, Empty, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 export default function ClientsPage() {
@@ -89,6 +90,7 @@ export default function ClientsPage() {
                       {c.externalRef ? `ID in your database: ${c.externalRef}` : "No database ID"} · {c.chats ?? 0} chat(s) · {c.people ?? 0} person(s)
                     </p>
                   </div>
+                  <InviteLink client={c} />
                   <Button
                     variant="ghost"
                     disabled={busy}
@@ -153,6 +155,34 @@ export default function ClientsPage() {
         </form>
       </Card>
 
+      <Card title="How to recognise a person">
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e: FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const hint = String(new FormData(e.currentTarget).get("idhint") ?? "").trim();
+            void run(() => api("/workspace", { method: "PATCH", body: { identityLookupHint: hint || null } }), "Saved.");
+          }}
+        >
+          <p className="text-sm text-zinc-600">
+            If your database stores people&apos;s Telegram details, say where. The agent then suggests who wrote in, and you confirm with one click.
+          </p>
+          <input
+            name="idhint"
+            defaultValue={ws.data.workspace.identityLookupHint ?? ""}
+            maxLength={500}
+            disabled={!isOwner}
+            placeholder="e.g. customers.telegram_username matches the Telegram username"
+            className={inputClass}
+          />
+          <div>
+            <Button type="submit" variant="secondary" disabled={!isOwner || busy}>
+              Save
+            </Button>
+          </div>
+        </form>
+      </Card>
+
       <Card title="People">
         {people.data.contacts.length === 0 ? (
           <p className="text-sm text-zinc-500">Everyone who writes to your bot appears here.</p>
@@ -164,6 +194,42 @@ export default function ClientsPage() {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** A link the client's owner shares with their team: whoever opens it counts as this client's staff (7 days). */
+function InviteLink({ client }: { client: Client }) {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  async function make() {
+    setError("");
+    try {
+      setLink((await api<{ url: string }>(`/directory/clients/${client.id}/invite-link`, { method: "POST", body: {} })).url);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+  async function turnOff() {
+    if (!window.confirm(`Turn off every invite link for ${client.name}? People already linked stay linked.`)) return;
+    await api(`/directory/clients/${client.id}/invite-links`, { method: "DELETE" }).catch((err) => setError(errorMessage(err)));
+    setLink("");
+  }
+  return (
+    <div className="ml-auto flex flex-col items-end gap-1 text-xs">
+      {link ? (
+        <span className="flex items-center gap-1">
+          <code className="max-w-56 truncate">{link}</code> <CopyButton text={link} />
+          <button type="button" className="text-zinc-500 underline" onClick={turnOff}>
+            Turn off
+          </button>
+        </span>
+      ) : (
+        <button type="button" className="text-zinc-600 underline" onClick={make} title="Share with their team: whoever opens it within 7 days counts as their staff">
+          Invite link for their team
+        </button>
+      )}
+      <ErrorText>{error}</ErrorText>
     </div>
   );
 }

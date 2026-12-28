@@ -100,7 +100,7 @@ export default function IssuePage() {
         </div>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
-          <WhoCard data={data} onChange={load} />
+          <WhoCard data={data} draft={pendingDraft} onChange={load} />
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
           <FixCard issue={issue} tasks={tasks.filter((t) => t.type === "fix")} onChange={load} />
 
@@ -123,7 +123,7 @@ export default function IssuePage() {
   );
 }
 
-function WhoCard({ data, onChange }: { data: IssueDetail; onChange: () => Promise<void> }) {
+function WhoCard({ data, draft, onChange }: { data: IssueDetail; draft?: Draft; onChange: () => Promise<void> }) {
   const { data: clientData } = useApi<{ clients: Client[] }>("/directory/clients");
   const [changed, setChanged] = useState(false);
   const clients = clientData?.clients ?? [];
@@ -150,6 +150,9 @@ function WhoCard({ data, onChange }: { data: IssueDetail; onChange: () => Promis
             )}
           </label>
         )}
+        {conversation.chatType === "private" && trust.level === "unverified" && (
+          <WhoIsThis issueId={data.issue.id} draft={draft && draft.status !== "approved" ? draft : undefined} onChange={onChange} />
+        )}
         {conversation.chatType === "private" &&
           people.map((p) => <PersonEditor key={`${p.id}-${p.role}-${p.client?.id}-${p.verified}`} person={p} clients={clients} onSaved={saved} />)}
         {conversation.chatType === "group" && people.length > 0 && (
@@ -161,16 +164,79 @@ function WhoCard({ data, onChange }: { data: IssueDetail; onChange: () => Promis
   );
 }
 
+/** "Who is this?": confirm which customer the reporter is. If the investigation already wrote the reply for them, it's swapped in. */
+function WhoIsThis({ issueId, draft, onChange }: { issueId: string; draft?: Draft; onChange: () => Promise<void> }) {
+  const [ref, setRef] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const candidates = draft?.identityCandidates ?? [];
+
+  async function confirm(customerRef: string, label: string) {
+    if (!window.confirm(`Confirm this person is ${label}? From now on they get answers about that customer's own records.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ redrafted: boolean }>(`/issues/${issueId}/vouch`, { method: "POST", body: { customerRef } });
+      setDone(r.redrafted ? "Confirmed. The draft now has their details: check it, then send." : "Confirmed. Click \"Investigate again\" to answer with their details.");
+      setRef("");
+      await onChange();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded border border-amber-200 bg-amber-50 p-3">
+      <span className="font-medium">Who is this?</span>
+      {candidates.length > 0 ? (
+        <ul className="flex flex-col gap-1">
+          {candidates.map((c, i) => (
+            <li key={c.customer_ref} className="flex items-center justify-between gap-2">
+              <span>
+                <span className="font-medium">{c.name ?? c.customer_ref}</span> <span className="text-zinc-500">({c.customer_ref}): {c.reason}</span>
+                {i === 0 && draft?.ifVerified && <span className="block text-xs text-emerald-700">A reply with their details is ready.</span>}
+              </span>
+              <Button variant="secondary" disabled={busy} onClick={() => confirm(c.customer_ref, `${c.name ?? c.customer_ref} (${c.customer_ref})`)}>
+                That&apos;s them
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-zinc-600">Not linked to a customer, so the draft shares no account details.</p>
+      )}
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ref.trim()) void confirm(ref.trim(), `customer ${ref.trim()}`);
+        }}
+      >
+        <input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={200} placeholder="Their customer ID in your database" className={inputClass} />
+        <Button type="submit" variant="secondary" disabled={busy || !ref.trim()}>
+          Confirm
+        </Button>
+      </form>
+      {done && <p className="text-xs text-emerald-700">{done}</p>}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
 function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId: string; draft?: Draft; botActive: boolean; endUser: string | null; onChange: () => Promise<void> }) {
   const [body, setBody] = useState(draft?.body ?? "");
   const [composing, setComposing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [lastDraftId, setLastDraftId] = useState(draft?.id);
+  const draftKey = draft ? `${draft.id}:${draft.updatedAt}` : undefined;
+  const [lastDraftKey, setLastDraftKey] = useState(draftKey);
 
-  // A new draft arrived (e.g. from an investigation): show its text.
-  if (draft?.id !== lastDraftId) {
-    setLastDraftId(draft?.id);
+  // A new or rewritten draft arrived (an investigation, or "who is this?" confirmed): show its text.
+  if (draftKey !== lastDraftKey) {
+    setLastDraftKey(draftKey);
     setBody(draft?.body ?? "");
   }
 

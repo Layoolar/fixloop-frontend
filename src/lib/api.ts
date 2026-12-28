@@ -150,7 +150,7 @@ export interface ReposResponse {
 }
 
 export interface WorkspaceInfo {
-  workspace: { id: string; name: string; autoInvestigate: boolean; clientScopeHint: string | null };
+  workspace: { id: string; name: string; autoInvestigate: boolean; clientScopeHint: string | null; identityLookupHint: string | null };
   members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member" }>;
 }
 
@@ -171,6 +171,17 @@ export interface Draft {
   sendError: string | null;
   sentAt: string | null;
   createdAt: string;
+  updatedAt: string;
+  /** The reply held until a support agent confirms who the reporter is. */
+  ifVerified: { body: string } | null;
+  /** Who the investigation thinks the reporter is (the held reply is for the first one). */
+  identityCandidates: IdentityCandidate[];
+}
+
+export interface IdentityCandidate {
+  customer_ref: string;
+  name: string | null;
+  reason: string;
 }
 
 export interface Investigation {

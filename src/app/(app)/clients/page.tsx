@@ -90,6 +90,22 @@ export default function ClientsPage() {
                       {c.externalRef ? `ID in your database: ${c.externalRef}` : "No database ID"} · {c.chats ?? 0} chat(s) · {c.people ?? 0} person(s)
                     </p>
                   </div>
+                  <label className="flex items-center gap-1 text-xs text-zinc-600" title="Instant 'we got this' reply when a new issue comes in">
+                    Acknowledge
+                    <select
+                      className="rounded border border-zinc-300 bg-white px-1 py-0.5 text-xs"
+                      value={c.ackEnabled === null ? "default" : c.ackEnabled ? "on" : "off"}
+                      disabled={busy}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        void run(() => api(`/directory/clients/${c.id}`, { method: "PATCH", body: { ackEnabled: v === "default" ? null : v === "on" } }), "Saved.");
+                      }}
+                    >
+                      <option value="default">Workspace setting ({ws.data?.workspace.ackEnabled === false ? "off" : "on"})</option>
+                      <option value="on">On</option>
+                      <option value="off">Off</option>
+                    </select>
+                  </label>
                   <InviteLink client={c} />
                   <Button
                     variant="ghost"

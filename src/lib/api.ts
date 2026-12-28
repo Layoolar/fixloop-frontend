@@ -141,6 +141,15 @@ export interface Integrations {
   /** Set when this server offers the Fixloop bot. */
   sharedBot: { username: string } | null;
   github: Array<{ id: string; accountLogin: string; accountType: string; status: string; createdAt: string }>;
+  /** Your own Telegram account, linked so you can approve from the team group. */
+  me: { linked: boolean; username?: string | null; displayName?: string | null };
+}
+
+export interface TelegramMeLink {
+  link: string;
+  command: string;
+  botUsername: string;
+  expiresAt: string;
 }
 
 export interface ReposResponse {
@@ -150,8 +159,17 @@ export interface ReposResponse {
 }
 
 export interface WorkspaceInfo {
-  workspace: { id: string; name: string; autoInvestigate: boolean; clientScopeHint: string | null; identityLookupHint: string | null };
-  members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member" }>;
+  workspace: {
+    id: string;
+    name: string;
+    autoInvestigate: boolean;
+    clientScopeHint: string | null;
+    identityLookupHint: string | null;
+    ackEnabled: boolean;
+    ackText: string | null;
+    defaultAckText: string;
+  };
+  members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member"; telegramLinked: boolean }>;
 }
 
 export interface FixResult {
@@ -237,6 +255,8 @@ export interface Client {
   id: string;
   name: string;
   externalRef: string | null;
+  /** Instant acknowledgement in this client's chats; null follows the workspace. */
+  ackEnabled: boolean | null;
   chats?: number;
   people?: number;
 }

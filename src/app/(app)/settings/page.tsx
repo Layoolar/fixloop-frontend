@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { api, errorMessage, type WorkspaceInfo } from "@/lib/api";
+import { api, errorMessage, type Integrations, type TelegramMeLink, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { CopyButton } from "@/components/CopyButton";
@@ -69,12 +69,42 @@ export default function SettingsPage() {
         </label>
       </Card>
 
+      <Card title="Instant acknowledgement">
+        <div className="flex flex-col gap-3 text-sm">
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={workspace.ackEnabled} disabled={!isOwner} onChange={(e) => save({ ackEnabled: e.target.checked }, e.target.checked ? "Acknowledgement on." : "Acknowledgement off.")} />
+            <span>
+              Reply right away when a new issue comes in from a customer chat, so they know it was seen.
+              <span className="block text-zinc-500">You can turn it off for one client on the Clients page. Your team group never gets it.</span>
+            </span>
+          </label>
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e: FormEvent<HTMLFormElement>) => {
+              e.preventDefault();
+              const ackText = String(new FormData(e.currentTarget).get("ackText") ?? "").trim();
+              void save({ ackText: ackText || null }, "Acknowledgement text saved.");
+            }}
+          >
+            <textarea name="ackText" rows={2} maxLength={500} defaultValue={workspace.ackText ?? ""} placeholder={workspace.defaultAckText} disabled={!isOwner || !workspace.ackEnabled} className={inputClass} />
+            <div>
+              <Button type="submit" variant="secondary" disabled={!isOwner || !workspace.ackEnabled}>
+                Save text
+              </Button>
+            </div>
+          </form>
+        </div>
+      </Card>
+
+      <TelegramAccount onError={setError} onChange={ws.reload} />
+
       <Card title={`Members (${members.length})`}>
         <ul className="flex flex-col divide-y divide-zinc-100 text-sm">
           {members.map((m) => (
             <li key={m.id} className="flex items-center justify-between py-2">
               <span>
-                {m.name ?? m.email} {m.name && <span className="text-zinc-500">{m.email}</span>} <Badge value={m.role === "owner" ? "present" : "unknown"} label={m.role} />
+                {m.name ?? m.email} {m.name && <span className="text-zinc-500">{m.email}</span>} <Badge value={m.role === "owner" ? "present" : "unknown"} label={m.role} />{" "}
+                {m.telegramLinked && <Badge value="present" label="Telegram linked" />}
               </span>
               {isOwner && m.role !== "owner" && (
                 <Button
@@ -95,6 +125,83 @@ export default function SettingsPage() {
 
       {isOwner && <DeleteWorkspace name={workspace.name} />}
     </div>
+  );
+}
+
+/** Links your own Telegram account so you can press Approve / Edit / Discard in the team group. */
+function TelegramAccount({ onError, onChange }: { onError: (msg: string) => void; onChange: () => void }) {
+  const integrations = useApi<Integrations>("/integrations");
+  const [code, setCode] = useState<TelegramMeLink | null>(null);
+  const linked = integrations.data?.me.linked;
+  const hasBot = integrations.data?.telegram.some((t) => t.status === "active");
+
+  async function make() {
+    try {
+      setCode(await api<TelegramMeLink>("/integrations/telegram/me-link", { method: "POST" }));
+    } catch (err) {
+      onError(errorMessage(err));
+    }
+  }
+  async function unlink() {
+    if (!window.confirm("Unlink your Telegram? You won't be able to approve from the team group until you link it again.")) return;
+    await api("/integrations/telegram/me-link", { method: "DELETE" }).then(
+      () => {
+        setCode(null);
+        integrations.reload();
+        onChange();
+      },
+      (err) => onError(errorMessage(err)),
+    );
+  }
+
+  return (
+    <Card title="Your Telegram">
+      <div className="flex flex-col gap-2 text-sm">
+        <p className="text-zinc-600">Link your own Telegram account to approve, edit or discard draft replies from your team group. Only linked teammates can press those buttons.</p>
+        {!integrations.data ? (
+          <Spinner />
+        ) : linked ? (
+          <div className="flex items-center justify-between gap-2">
+            <span>
+              <Badge value="present" label="Linked" /> {integrations.data.me.displayName ?? ""}
+              {integrations.data.me.username ? <span className="text-zinc-500"> @{integrations.data.me.username}</span> : null}
+            </span>
+            <Button variant="ghost" onClick={unlink}>
+              Unlink
+            </Button>
+          </div>
+        ) : !hasBot ? (
+          <p className="text-zinc-500">Connect a Telegram bot on the Integrations page first.</p>
+        ) : code ? (
+          <div className="flex flex-col gap-2 rounded-md bg-zinc-50 p-3">
+            <p>
+              Open this link in Telegram and press <b>Start</b>:
+            </p>
+            <div className="flex items-center gap-2">
+              <a href={code.link} target="_blank" rel="noreferrer" className="truncate text-blue-700 underline">
+                {code.link}
+              </a>
+              <CopyButton text={code.link} />
+            </div>
+            <p className="text-zinc-500">
+              Or send <code className="rounded bg-white px-1">{code.command}</code> to @{code.botUsername}. The code works once, for 15 minutes.
+            </p>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => integrations.reload()}>
+                I&apos;ve done it
+              </Button>
+              <Button variant="ghost" onClick={make}>
+                New code
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Button onClick={make}>Link Telegram</Button>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }
 

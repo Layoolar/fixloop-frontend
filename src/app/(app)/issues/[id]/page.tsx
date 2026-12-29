@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { api, can, errorMessage, type Client, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type System, type Task } from "@/lib/api";
+import { api, can, errorMessage, type Client, type Connections, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type System, type Task } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { FailureBox } from "@/components/integrations";
@@ -11,6 +11,7 @@ import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/component
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const ACTIVE = ["created", "dispatched", "running"];
+const SOURCE_LABEL: Record<string, string> = { telegram: "Telegram", slack: "Slack", zendesk: "Zendesk", intercom: "Intercom", freshdesk: "Freshdesk", hubspot: "HubSpot" };
 
 export default function IssuePage() {
   const { id } = useParams<{ id: string }>();
@@ -87,7 +88,7 @@ export default function IssuePage() {
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="flex flex-col gap-4 lg:col-span-3">
-          <Card title={`${isGroup ? "Group" : "Conversation"} · Telegram @${conversation.bot}`}>
+          <Card title={`${isGroup ? "Group" : "Conversation"} · ${SOURCE_LABEL[conversation.source] ?? conversation.source}${conversation.bot ? ` ${conversation.source === "telegram" ? "@" : ""}${conversation.bot}` : ""}`}>
             <ol className="flex flex-col gap-2">
               {conversation.messages.map((m) => (
                 <li key={m.id} className={`flex ${m.direction === "outbound" ? "justify-end" : "justify-start"}`}>
@@ -100,7 +101,7 @@ export default function IssuePage() {
               ))}
             </ol>
           </Card>
-          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} endUser={chatName} onChange={load} />
+          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} noteOnly={!!conversation.noteOnly} source={SOURCE_LABEL[conversation.source] ?? conversation.source} endUser={chatName} onChange={load} />
         </div>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
@@ -109,6 +110,7 @@ export default function IssuePage() {
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
           <FixCard issue={issue} tasks={tasks.filter((t) => t.type === "fix")} onChange={load} />
 
+          <TicketCard issue={issue} onChange={load} />
           <SystemPicker issueId={issue.id} systemId={issue.systemId ?? null} onChange={load} />
           <TriageCard triage={issue.triage} status={issue.triageStatus} />
           <Card title="Timeline">
@@ -232,7 +234,7 @@ function WhoIsThis({ issueId, draft, onChange }: { issueId: string; draft?: Draf
   );
 }
 
-function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId: string; draft?: Draft; botActive: boolean; endUser: string | null; onChange: () => Promise<void> }) {
+function ReplyEditor({ issueId, draft, botActive, noteOnly, source, endUser, onChange }: { issueId: string; draft?: Draft; botActive: boolean; noteOnly: boolean; source: string; endUser: string | null; onChange: () => Promise<void> }) {
   const me = useMe();
   const mayReply = can(me, "reply");
   const [body, setBody] = useState(draft?.body ?? "");
@@ -290,7 +292,8 @@ function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId
     <Card title={draft?.kind === "fixed_notice" ? "\"It's fixed\" message" : "Draft reply"} actions={draft && <Badge value={draft.status} />}>
       <div className="flex flex-col gap-3">
         {draft?.status === "send_failed" && <ErrorText>Sending failed: {draft.sendError}. Fix the problem and try again.</ErrorText>}
-        {!botActive && <ErrorText>The Telegram bot for this conversation is disconnected. Reconnect it in Setup to send.</ErrorText>}
+        {!botActive && <ErrorText>The {source} connection for this conversation is disconnected. Reconnect it on the Integrations page to send.</ErrorText>}
+        {noteOnly && <p className="text-xs text-zinc-500">This is a {source} ticket: approving adds the findings and this reply as a private note there. Your team sends the reply from {source}.</p>}
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} className={inputClass} disabled={busy || draft?.status === "approved"} />
         <div className="flex items-center justify-between text-xs text-zinc-500">
           <span>
@@ -307,7 +310,7 @@ function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId
           {draft ? (
             <>
               <Button onClick={approve} disabled={busy || !mayReply || !botActive || tooLong || !body.trim() || draft.status === "approved"}>
-                {busy ? "Sending…" : draft.status === "send_failed" ? "Retry send" : "Approve & send"}
+                {busy ? "Sending…" : draft.status === "send_failed" ? "Retry send" : noteOnly ? "Add as private note" : "Approve & send"}
               </Button>
               <Button variant="secondary" disabled={busy || !mayReply || !dirty || tooLong} onClick={() => run(() => api(`/drafts/${draft.id}`, { method: "PATCH", body: { body } }))}>
                 Save
@@ -695,6 +698,46 @@ function ReportersCard({ issue, onChange }: { issue: IssueDetail["issue"]; onCha
         )}
         <ErrorText>{error}</ErrorText>
       </div>
+    </Card>
+  );
+}
+
+/** Send the issue to Linear, Jira or GitHub Issues, or show the ticket it already has. */
+function TicketCard({ issue, onChange }: { issue: IssueDetail["issue"]; onChange: () => Promise<void> }) {
+  const me = useMe();
+  const conns = useApi<Connections>("/connections");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const trackers = (conns.data?.trackers ?? []).filter((t) => t.status === "active");
+  if (!issue.ticket && !trackers.length) return null;
+  async function create(kind: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/issues/${issue.id}/ticket`, { method: "POST", body: { kind } });
+      await onChange();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card title="Ticket">
+      {issue.ticket ? (
+        <a className="text-sm text-blue-700 underline" href={issue.ticket.url} target="_blank" rel="noreferrer">
+          {issue.ticket.ref}
+        </a>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {trackers.map((t) => (
+            <Button key={t.id} variant="secondary" disabled={busy || !can(me, "triage")} onClick={() => create(t.kind)}>
+              Create in {t.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      <ErrorText>{error}</ErrorText>
     </Card>
   );
 }

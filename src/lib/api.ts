@@ -276,6 +276,7 @@ export interface IssueDetail {
     firstReplyAt: string | null;
     resolvedAt: string | null;
     fixedAt: string | null;
+    ticket: { kind: "linear" | "jira" | "github"; ref: string; url: string } | null;
     createdAt: string;
   };
   conversation: {
@@ -286,8 +287,10 @@ export interface IssueDetail {
     audience: "customer" | "internal";
     client: { id: string; name: string } | null;
     endUserName: string | null;
-    bot: string;
+    bot: string | null;
     botActive: boolean;
+    /** Helpdesk ticket: approving posts a private note; the team replies from the helpdesk. */
+    noteOnly?: boolean;
     messages: Array<{ id: string; direction: "inbound" | "outbound"; text: string; sentAt: string; senderName: string | null; senderRef: string | null }>;
   };
   trust: { level: TrustLevel; client: { name: string; ref: string | null } | null; customerRef: string | null; sharing: string };
@@ -325,6 +328,7 @@ export interface Contact {
 
 export interface ChatSummary {
   id: string;
+  source?: string;
   chatType: "private" | "group";
   title: string | null;
   audience: "customer" | "internal";
@@ -387,4 +391,36 @@ export interface Playbook {
   keywords: string[];
   steps: string;
   enabled: boolean;
+}
+
+// ---- Step 8: Slack, helpdesks, issue trackers ----
+
+export type HelpdeskKind = "zendesk" | "intercom" | "freshdesk" | "hubspot";
+
+export interface SlackChannel {
+  id: string;
+  name: string;
+  isPrivate: boolean;
+  isShared: boolean;
+  conversationId: string | null;
+  audience: "customer" | "internal" | null;
+  client: { id: string; name: string } | null;
+}
+
+export interface Connections {
+  slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; createdAt: string }>;
+  slackManifest: Record<string, unknown>;
+  slackScopes: string[];
+  helpdesks: Array<{
+    id: string;
+    kind: HelpdeskKind;
+    label: string;
+    domain: string | null;
+    autoNote: boolean;
+    status: string;
+    webhookUrl: string;
+    setup: { steps: string[]; payload: string | null };
+    createdAt: string;
+  }>;
+  trackers: Array<{ id: string; kind: "linear" | "jira" | "github"; label: string; settings: Record<string, unknown>; status: string; createdAt: string }>;
 }

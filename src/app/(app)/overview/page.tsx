@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { Overview } from "@/lib/api";
+import { useState } from "react";
+import type { Metrics, Overview } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Card, Empty, ErrorText, Spinner, timeAgo } from "@/components/ui";
 
@@ -36,6 +37,7 @@ export default function OverviewPage() {
           </Link>
         ))}
       </div>
+      <Dashboard />
       <Card title="Recent activity">
         {data.activity.length === 0 ? (
           <Empty title="Nothing yet">Messages to your Telegram bot will show up here.</Empty>
@@ -53,5 +55,47 @@ export default function OverviewPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+function Dashboard() {
+  const [days, setDays] = useState(30);
+  const { data } = useApi<{ metrics: Metrics; savedMinutes: Record<string, number> }>(`/metrics?days=${days}`, 60000);
+  if (!data) return null;
+  const m = data.metrics;
+  const s = data.savedMinutes;
+  const tiles: Array<[string, string, string]> = [
+    ["First reply", m.firstReplyMinutes === null ? "–" : `${m.firstReplyMinutes} min`, "median, from the first message to the first reply sent"],
+    ["Resolution", m.resolutionHours === null ? "–" : `${m.resolutionHours} h`, `median, ${m.resolved} resolved`],
+    ["Drafts sent unchanged", m.drafts.sent ? `${m.drafts.unchanged} of ${m.drafts.unchanged + m.drafts.edited}` : "–", `${m.drafts.edited} edited first, ${m.drafts.manual} written by hand`],
+    ["Fixes", `${m.pullRequests.merged} merged`, `${m.pullRequests.opened} PRs opened, ${m.fixesLive} live`],
+    ["Investigations", String(m.investigations), `${m.issues} new issues`],
+    ["Time saved", m.hoursSaved === null ? "–" : `~${m.hoursSaved} h`, "estimate, see below"],
+  ];
+  return (
+    <Card
+      title="Results"
+      actions={
+        <select className="rounded border border-zinc-300 bg-white px-1 py-0.5 text-xs" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <option value={7}>Last 7 days</option>
+          <option value={30}>Last 30 days</option>
+          <option value={90}>Last 90 days</option>
+        </select>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {tiles.map(([label, value, hint]) => (
+          <div key={label} className="rounded-md border border-zinc-100 p-3">
+            <p className="text-xl font-semibold">{value}</p>
+            <p className="text-sm font-medium text-zinc-800">{label}</p>
+            <p className="text-xs text-zinc-500">{hint}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-zinc-500">
+        Time saved counts {s.investigation} min per investigation, {s.draftUnchanged} min per draft sent unchanged, {s.draftEdited} min per edited draft and {s.prMerged} min per
+        merged fix.
+      </p>
+    </Card>
   );
 }

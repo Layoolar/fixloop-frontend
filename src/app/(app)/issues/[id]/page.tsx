@@ -56,6 +56,8 @@ export default function IssuePage() {
             {chatName} <Badge value={issue.status} />
             {conversation.client && <Badge value="unknown" label={conversation.client.name} />}
             {issue.severity && <Badge value={issue.severity} />}
+            {issue.reporters > 1 && <Badge value="high" label={`${issue.reporters} reporters`} />}
+            {issue.fixedAt && <Badge value="completed" label="fix live" />}
           </h1>
           <p className="mt-1 text-sm text-zinc-600">{issue.summary ?? "Not triaged yet"}</p>
         </div>
@@ -100,6 +102,7 @@ export default function IssuePage() {
         </div>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
+          <ReportersCard issue={issue} onChange={load} />
           <WhoCard data={data} draft={pendingDraft} onChange={load} />
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
           <FixCard issue={issue} tasks={tasks.filter((t) => t.type === "fix")} onChange={load} />
@@ -280,13 +283,19 @@ function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId
   }
 
   return (
-    <Card title="Draft reply" actions={draft && <Badge value={draft.status} />}>
+    <Card title={draft?.kind === "fixed_notice" ? "\"It's fixed\" message" : "Draft reply"} actions={draft && <Badge value={draft.status} />}>
       <div className="flex flex-col gap-3">
         {draft?.status === "send_failed" && <ErrorText>Sending failed: {draft.sendError}. Fix the problem and try again.</ErrorText>}
         {!botActive && <ErrorText>The Telegram bot for this conversation is disconnected. Reconnect it in Setup to send.</ErrorText>}
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} className={inputClass} disabled={busy || draft?.status === "approved"} />
         <div className="flex items-center justify-between text-xs text-zinc-500">
-          <span>{draft?.taskId ? "Written by the investigation. Check it before sending." : "Written by you."}</span>
+          <span>
+            {draft?.kind === "fixed_notice"
+              ? "The fix is live. Sending this tells the reporter and resolves the issue."
+              : draft?.taskId
+                ? "Written by the investigation. Check it before sending."
+                : "Written by you."}
+          </span>
           <span className={tooLong ? "text-red-600" : ""}>{body.length}/4000</span>
         </div>
         <ErrorText>{error}</ErrorText>
@@ -499,6 +508,7 @@ function FixResultView({ task }: { task: Task }) {
         <Badge value={result.tests.status} label={`tests ${result.tests.status.replace(/_/g, " ")}`} />
         {task.pr && !task.changeSet && <Badge value={task.pr.status} label={`PR ${task.pr.status}`} />}
         {task.changeSet && task.changeSet.total > 1 && <Badge value={task.changeSet.merged === task.changeSet.total ? "merged" : "open"} label={`${task.changeSet.merged} of ${task.changeSet.total} merged`} />}
+        {task.changeSet && task.changeSet.pullRequests.every((p) => p.deployedAt) && <Badge value="completed" label="live" />}
       </div>
       {task.changeSet && task.changeSet.total > 1 ? (
         <ol className="flex flex-col gap-1">
@@ -604,6 +614,81 @@ function SystemPicker({ issueId, systemId, onChange }: { issueId: string; system
       </select>
       <p className="mt-1 text-xs text-zinc-500">The next investigation looks across this system&apos;s repos and databases.</p>
       <ErrorText>{error}</ErrorText>
+    </Card>
+  );
+}
+
+/** Other reports of the same problem: who joined this issue, or which issue this one joined. */
+function ReportersCard({ issue, onChange }: { issue: IssueDetail["issue"]; onChange: () => Promise<void> }) {
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState("");
+  const open = useApi<{ issues: Array<{ id: string; summary: string | null; clientName: string | null; chatTitle: string | null; duplicateOfId: string | null }> }>(
+    joining ? "/issues?status=open,investigating,awaiting_approval,replied,fix_in_progress,pr_opened&limit=100" : "/issues?limit=1",
+  );
+  async function join(target: string | null) {
+    setError("");
+    try {
+      await api(`/issues/${issue.id}/join`, { method: "POST", body: { issueId: target } });
+      setJoining(false);
+      await onChange();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+  if (issue.duplicateOf) {
+    return (
+      <Card title="Same problem as">
+        <div className="flex flex-col gap-2 text-sm">
+          <Link href={`/issues/${issue.duplicateOf.id}`} className="font-medium text-blue-700 hover:underline">
+            {issue.duplicateOf.summary ?? "Open issue"}
+          </Link>
+          <p className="text-xs text-zinc-500">The investigation and fix happen there. This reporter is told when the fix is live.</p>
+          <div>
+            <Button variant="ghost" onClick={() => void join(null)}>
+              Not the same problem: split it off
+            </Button>
+          </div>
+          <ErrorText>{error}</ErrorText>
+        </div>
+      </Card>
+    );
+  }
+  const choices = (open.data?.issues ?? []).filter((i) => i.id !== issue.id && !i.duplicateOfId);
+  return (
+    <Card title={issue.reporters > 1 ? `${issue.reporters} reporters` : "Reporters"}>
+      <div className="flex flex-col gap-2 text-sm">
+        {issue.duplicates.length > 0 ? (
+          <ul className="flex flex-col gap-1">
+            {issue.duplicates.map((d) => (
+              <li key={d.id} className="flex items-center justify-between gap-2">
+                <Link href={`/issues/${d.id}`} className="text-blue-700 hover:underline">
+                  {d.from ?? "Reporter"}: {d.summary ?? "report"}
+                </Link>
+                <span className="shrink-0 text-xs text-zinc-400">{timeAgo(d.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-zinc-500">Only this report so far. Reports of the same problem from other chats join automatically.</p>
+        )}
+        {joining ? (
+          <select className={inputClass} defaultValue="" onChange={(e) => e.target.value && void join(e.target.value)}>
+            <option value="">Join which open issue?</option>
+            {choices.map((c) => (
+              <option key={c.id} value={c.id}>
+                {(c.clientName ?? c.chatTitle ?? "Chat") + ": " + (c.summary ?? "issue").slice(0, 80)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div>
+            <Button variant="ghost" onClick={() => setJoining(true)}>
+              Same problem as another issue…
+            </Button>
+          </div>
+        )}
+        <ErrorText>{error}</ErrorText>
+      </div>
     </Card>
   );
 }

@@ -63,6 +63,10 @@ export interface IssueListItem {
   source: string;
   lastMessage: { text: string; direction: string; senderName: string | null } | null;
   pendingDrafts: number;
+  /** This issue and the reports that joined it. */
+  reporters: number;
+  duplicateOfId: string | null;
+  fixedAt: string | null;
   updatedAt: string;
 }
 
@@ -86,7 +90,7 @@ export interface Task {
 }
 
 export interface ChangeSet {
-  pullRequests: Array<{ repository: string; number: number; url: string; branch: string; mergeOrder: number; status: "open" | "closed" | "merged" | "not_created" }>;
+  pullRequests: Array<{ repository: string; number: number; url: string; branch: string; mergeOrder: number; status: "open" | "closed" | "merged" | "not_created"; mergedAt?: string | null; deployedAt?: string | null }>;
   merged: number;
   total: number;
 }
@@ -176,6 +180,13 @@ export interface WorkspaceInfo {
     ackEnabled: boolean;
     ackText: string | null;
     defaultAckText: string;
+    deploySignal: "merge" | "deployment" | "release";
+    deployEnvironment: string;
+    fixedNoticeText: string | null;
+    defaultFixedNoticeText: string;
+    weeklySummary: boolean;
+    slaMinutes: number | null;
+    styleNotes: string | null;
   };
   members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member"; telegramLinked: boolean }>;
 }
@@ -194,6 +205,10 @@ export interface FixResult {
 export interface Draft {
   id: string;
   taskId: string | null;
+  /** fixed_notice: "it's fixed", sent to each reporter once the fix is live. */
+  kind: "reply" | "fixed_notice";
+  /** The team changed what the agent wrote. */
+  edited: boolean;
   body: string;
   status: "draft" | "approved" | "sent" | "discarded" | "send_failed";
   sendError: string | null;
@@ -238,6 +253,12 @@ export interface IssueDetail {
     suggestedRepoId: string | null;
     targetRepoId: string | null;
     systemId?: string | null;
+    duplicateOf: { id: string; summary: string | null; status: IssueStatus } | null;
+    duplicates: Array<{ id: string; summary: string | null; status: IssueStatus; from: string | null; createdAt: string }>;
+    reporters: number;
+    firstReplyAt: string | null;
+    resolvedAt: string | null;
+    fixedAt: string | null;
     createdAt: string;
   };
   conversation: {
@@ -319,4 +340,34 @@ export interface System {
   databases: Array<{ name: string; description: string | null; secret: string }>;
   serviceMap: { edges: Array<{ from: string; to: string; via?: string | null }> };
   createdAt: string;
+}
+
+export interface Metrics {
+  days: number;
+  issues: number;
+  firstReplyMinutes: number | null;
+  resolutionHours: number | null;
+  resolved: number;
+  investigations: number;
+  drafts: { sent: number; unchanged: number; edited: number; manual: number };
+  pullRequests: { opened: number; merged: number };
+  fixesLive: number;
+  hoursSaved: number | null;
+}
+
+export interface KnowledgeArticle {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  updatedAt: string;
+}
+
+export interface Playbook {
+  id: string;
+  name: string;
+  categories: string[];
+  keywords: string[];
+  steps: string;
+  enabled: boolean;
 }

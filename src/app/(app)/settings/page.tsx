@@ -96,6 +96,102 @@ export default function SettingsPage() {
         </div>
       </Card>
 
+      <Card title="Close the loop">
+        <div className="flex flex-col gap-3 text-sm">
+          <p className="text-zinc-600">When a fix is live, every reporter gets an &quot;it&apos;s fixed&quot; message. A person approves each one.</p>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium">A fix is live when</span>
+            <select className={inputClass} value={workspace.deploySignal} disabled={!isOwner} onChange={(e) => save({ deploySignal: e.target.value }, "Saved.")}>
+              <option value="merge">its pull request is merged</option>
+              <option value="deployment">GitHub reports a successful deployment that includes it</option>
+              <option value="release">a GitHub release that includes it is published</option>
+            </select>
+          </label>
+          {workspace.deploySignal === "deployment" && (
+            <form
+              className="flex gap-2"
+              onSubmit={(e: FormEvent<HTMLFormElement>) => {
+                e.preventDefault();
+                const env = String(new FormData(e.currentTarget).get("env") ?? "").trim();
+                if (env) void save({ deployEnvironment: env }, "Environment saved.");
+              }}
+            >
+              <input name="env" defaultValue={workspace.deployEnvironment} placeholder="production" maxLength={100} disabled={!isOwner} className={inputClass} />
+              <Button type="submit" variant="secondary" disabled={!isOwner}>
+                Save environment
+              </Button>
+            </form>
+          )}
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e: FormEvent<HTMLFormElement>) => {
+              e.preventDefault();
+              const text = String(new FormData(e.currentTarget).get("fixed") ?? "").trim();
+              void save({ fixedNoticeText: text || null }, "Message saved.");
+            }}
+          >
+            <textarea name="fixed" rows={2} maxLength={1000} defaultValue={workspace.fixedNoticeText ?? ""} placeholder={workspace.defaultFixedNoticeText} disabled={!isOwner} className={inputClass} />
+            <div>
+              <Button type="submit" variant="secondary" disabled={!isOwner}>
+                Save message
+              </Button>
+            </div>
+          </form>
+        </div>
+      </Card>
+
+      <Card title="Team group alerts">
+        <div className="flex flex-col gap-3 text-sm">
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={workspace.weeklySummary} disabled={!isOwner} onChange={(e) => save({ weeklySummary: e.target.checked }, e.target.checked ? "Weekly summary on." : "Weekly summary off.")} />
+            <span>
+              Weekly summary: issues, reply and resolution times, drafts sent, fixes and time saved.
+            </span>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={workspace.slaMinutes !== null}
+              disabled={!isOwner}
+              onChange={(e) => save({ slaMinutes: e.target.checked ? 30 : null }, e.target.checked ? "Late-reply alerts on." : "Late-reply alerts off.")}
+            />
+            <span>Alert when a client issue has no reply after</span>
+            <select
+              className="rounded border border-zinc-300 bg-white px-1 py-0.5"
+              value={workspace.slaMinutes ?? 30}
+              disabled={!isOwner || workspace.slaMinutes === null}
+              onChange={(e) => save({ slaMinutes: Number(e.target.value) }, "Saved.")}
+            >
+              {[15, 30, 60, 120, 240, 480, 1440].map((m) => (
+                <option key={m} value={m}>
+                  {m < 60 ? `${m} min` : m < 1440 ? `${m / 60} h` : "1 day"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs text-zinc-500">Alerts go to your team group in Telegram. The instant acknowledgement doesn&apos;t count as a reply.</p>
+        </div>
+      </Card>
+
+      <Card title="Draft style">
+        <form
+          className="flex flex-col gap-2 text-sm"
+          onSubmit={(e: FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const notes = String(new FormData(e.currentTarget).get("notes") ?? "").trim();
+            void save({ styleNotes: notes || null }, "Style notes saved.");
+          }}
+        >
+          <p className="text-zinc-600">How your team writes. Drafts also learn from the edits you make before sending (see Knowledge).</p>
+          <textarea name="notes" rows={3} maxLength={1500} defaultValue={workspace.styleNotes ?? ""} placeholder="e.g. Friendly and short. Use the customer's first name. Sign off as The Acme team." disabled={!isOwner} className={inputClass} />
+          <div>
+            <Button type="submit" variant="secondary" disabled={!isOwner}>
+              Save notes
+            </Button>
+          </div>
+        </form>
+      </Card>
+
       <TelegramAccount onError={setError} onChange={ws.reload} />
 
       <Card title={`Members (${members.length})`}>

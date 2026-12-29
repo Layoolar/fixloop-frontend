@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
-import { api, type Me } from "@/lib/api";
+import { api, ROLE_LABEL, type Me } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PRODUCT } from "@/lib/product";
 import { Spinner } from "./ui";
@@ -57,7 +57,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link href="/docs" className="hover:text-zinc-900">
                 Docs
               </Link>
-              {me && <span>{me.workspace.name}</span>}
+              {me && (
+                <span>
+                  {me.workspace.name} <span className="text-zinc-400">· {ROLE_LABEL[me.role]}</span>
+                </span>
+              )}
               <button onClick={logout} className="hover:text-zinc-900">
                 Log out
               </button>

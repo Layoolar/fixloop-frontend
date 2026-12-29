@@ -52,7 +52,7 @@ export const DOCS: DocPage[] = [
     summary: "From sign-up to your first answered ticket, in about 20 minutes.",
     body: (
       <>
-        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), a Claude subscription (Pro, Max, Team or Enterprise) or an Anthropic API key, and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
+        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), an Anthropic API key (or a Claude subscription token, which needs Anthropic&apos;s approval for a paid product), and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
         <ol>
           <li>
             <b>Sign up</b> and create a workspace. You land on <b>Setup</b>; it shows each step&apos;s live status and what to do next.
@@ -105,7 +105,7 @@ export const DOCS: DocPage[] = [
         </p>
         <h2>So who reads the code?</h2>
         <p>
-          Your own GitHub Actions runner, inside a workflow you commit. It checks out your code, runs the open-source {N} Action with <b>your</b> Claude subscription or Anthropic key, and sends back only the result (diagnosis, draft reply, file names, the PR link). See <Link href="/docs/security">Security and data</Link>.
+          Your own GitHub Actions runner, inside a workflow you commit. It checks out your code, runs the open-source {N} Action with <b>your</b> Anthropic API key (or Claude subscription token), and sends back only the result (diagnosis, draft reply, file names, the PR link). See <Link href="/docs/security">Security and data</Link>.
         </p>
         <h2>Webhooks</h2>
         <p>The app receives installation changes, workflow run results and pull request status. Each webhook is verified by signature.</p>
@@ -205,6 +205,57 @@ export const DOCS: DocPage[] = [
         </ul>
         <h2>Your data</h2>
         <p>Owners can delete the workspace in Settings: every conversation, job, draft and log entry is deleted, the Telegram webhook is removed and the GitHub App is uninstalled. PRs already opened stay in your repos.</p>
+        <p>
+          See <Link href="/docs/data-flow">Where your data goes</Link> for retention, masking, roles and the audit log.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "data-flow",
+    title: "Where your data goes",
+    summary: "What stays in GitHub, what we store, what Anthropic sees; retention, masking, roles and the audit log.",
+    body: (
+      <>
+        <h2>Stays in your GitHub</h2>
+        <ul>
+          <li>Your source code. It is checked out and read only inside your own GitHub Actions runner.</li>
+          <li>Your database URL, your Anthropic API key (or Claude token) and any hub token. They are GitHub secrets; {N} never receives them.</li>
+          <li>Query result rows, unless you turn on <code>share_query_results</code>.</li>
+        </ul>
+        <h2>Stored by {N}</h2>
+        <ul>
+          <li>Support messages from your Telegram chats, with card numbers (and, if you choose, emails and phone numbers) masked before they are saved.</li>
+          <li>Issues: summary, status, timings, links to pull requests.</li>
+          <li>What jobs send back: diagnosis, draft reply, facts with evidence references, SQL text and row counts, changed file names. All size-limited and scanned for secrets.</li>
+          <li>Your clients, people directory, knowledge articles and playbooks.</li>
+          <li>The audit log: who changed what, and when. Never message text or secrets.</li>
+        </ul>
+        <h2>Seen by Anthropic</h2>
+        <ul>
+          <li><b>Investigations and fixes</b> run on your own Anthropic API key in your runner: the prompt, the code it reads and the query results go from your runner to Anthropic under your own account and terms.</li>
+          <li><b>Triage</b> (category, severity, one-line summary) uses {N}&apos;s key and sees the message text only, after masking.</li>
+        </ul>
+        <h2>Retention</h2>
+        <p>
+          In Settings, Data and privacy, set how many days to keep conversations (7 or more). Every hour, older chat messages, sent or discarded drafts, team group cards, job logs, and the instructions and results stored on finished jobs are deleted.
+          Issues, their timings and PR links, knowledge and the audit log stay, so metrics keep working. Empty means keep everything until you delete the workspace.
+        </p>
+        <h2>Masking</h2>
+        <p>
+          Card numbers that pass the card checksum are stored as &quot;card ending 4242&quot; (on by default). Emails and phone numbers can be masked too; leave that off if investigations need to look customers up by email. Masking happens when a message arrives, so the original is never stored and the AI never sees it.
+        </p>
+        <h2>Roles</h2>
+        <ul>
+          <li><b>Owner</b>: everything, including adding owners and deleting the workspace.</li>
+          <li><b>Admin</b>: everything except adding owners and deleting the workspace.</li>
+          <li><b>Support agent</b>: replies, issues, investigations, clients and people, knowledge.</li>
+          <li><b>Developer</b>: issues, investigations, fixes, repositories, systems, knowledge.</li>
+          <li><b>Viewer</b>: can look, can&apos;t change anything.</li>
+        </ul>
+        <p>The Approve, Edit and Discard buttons in your Telegram team group follow the same roles.</p>
+        <h2>Audit log</h2>
+        <p>Owners and admins can download it as CSV or JSON in Settings, Data and privacy.</p>
       </>
     ),
   },
@@ -215,7 +266,7 @@ export const DOCS: DocPage[] = [
     body: (
       <>
         <h3>Who pays for the AI usage?</h3>
-        <p>Investigations and fixes run on your own Claude subscription (Pro, Max, Team or Enterprise) or your own Anthropic API key, so you pay Anthropic directly. On a subscription they count against the usage limits of whoever made the token. Triage runs on {N}&apos;s key.</p>
+        <p>Investigations and fixes run on your own Anthropic API key, so you pay Anthropic directly and see the spend in your own console. A Claude subscription token also works, but using it in a paid product needs Anthropic&apos;s written approval, and runs count against the usage limits of whoever made the token. If both are set, the API key is used. Triage runs on {N}&apos;s key.</p>
         <h3>Can a customer message make the agent do something harmful?</h3>
         <p>Messages are data only. They can&apos;t add tools, run commands, skip approval or reach other repos. The worst case is a wrong draft, which a person reviews before sending.</p>
         <h3>We have several repos. Does a fix span them?</h3>

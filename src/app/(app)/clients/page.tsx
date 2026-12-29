@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { api, errorMessage, type ChatSummary, type Client, type Contact, type WorkspaceInfo } from "@/lib/api";
+import { api, can, errorMessage, type ChatSummary, type Client, type Contact, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { ChatSettings, PersonEditor } from "@/components/people";
@@ -10,7 +10,7 @@ import { Button, Card, Empty, ErrorText, Spinner, inputClass, timeAgo } from "@/
 
 export default function ClientsPage() {
   const me = useMe();
-  const isOwner = me?.role === "owner";
+  const isOwner = can(me, "settings");
   const clients = useApi<{ clients: Client[] }>("/directory/clients");
   const chats = useApi<{ conversations: ChatSummary[] }>("/directory/conversations?type=group", 20000);
   const people = useApi<{ contacts: Contact[] }>("/directory/contacts");
@@ -166,7 +166,7 @@ export default function ClientsPage() {
             <Button type="submit" variant="secondary" disabled={!isOwner || busy}>
               Save
             </Button>
-            {!isOwner && <span className="ml-2 text-xs text-zinc-500">Only owners can change this.</span>}
+            {!isOwner && <span className="ml-2 text-xs text-zinc-500">Only owners and admins can change this.</span>}
           </div>
         </form>
       </Card>

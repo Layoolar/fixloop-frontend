@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { api, errorMessage, type Integrations, type TelegramMeLink, type WorkspaceInfo } from "@/lib/api";
+import { api, can, errorMessage, ROLE_HINT, ROLE_LABEL, type Integrations, type Role, type TelegramMeLink, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { CopyButton } from "@/components/CopyButton";
@@ -10,13 +10,16 @@ import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/
 
 interface Invite {
   id: string;
+  role: Role;
   expiresAt: string;
   createdAt: string;
 }
 
 export default function SettingsPage() {
   const me = useMe();
-  const isOwner = me?.role === "owner";
+  const isOwner = can(me, "settings");
+  const manageMembers = can(me, "members");
+  const realOwner = me?.role === "owner";
   const ws = useApi<WorkspaceInfo>("/workspace");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -41,7 +44,7 @@ export default function SettingsPage() {
       <h1 className="text-xl font-semibold">Settings</h1>
       <ErrorText>{error}</ErrorText>
       {saved && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</p>}
-      {!isOwner && <p className="text-sm text-zinc-500">Only workspace owners can change settings.</p>}
+      {!isOwner && <p className="text-sm text-zinc-500">Only owners and admins can change settings. Your role: {me ? ROLE_LABEL[me.role] : ""}.</p>}
 
       <Card title="Workspace">
         <form
@@ -199,10 +202,20 @@ export default function SettingsPage() {
           {members.map((m) => (
             <li key={m.id} className="flex items-center justify-between py-2">
               <span>
-                {m.name ?? m.email} {m.name && <span className="text-zinc-500">{m.email}</span>} <Badge value={m.role === "owner" ? "present" : "unknown"} label={m.role} />{" "}
+                {m.name ?? m.email} {m.name && <span className="text-zinc-500">{m.email}</span>}{" "}
+                {!manageMembers && <Badge value={m.role === "owner" ? "present" : "unknown"} label={ROLE_LABEL[m.role]} />}{" "}
                 {m.telegramLinked && <Badge value="present" label="Telegram linked" />}
               </span>
-              {isOwner && m.role !== "owner" && (
+              <span className="flex items-center gap-2">
+              {manageMembers && (
+                <RoleSelect
+                  value={m.role}
+                  allowOwner={realOwner}
+                  disabled={m.role === "owner" && !realOwner}
+                  onChange={(role) => api(`/workspace/members/${m.id}`, { method: "PATCH", body: { role } }).then(ws.reload, (err) => setError(errorMessage(err)))}
+                />
+              )}
+              {manageMembers && m.role !== "owner" && m.id !== me?.user.id && (
                 <Button
                   variant="danger"
                   onClick={async () => {
@@ -213,13 +226,16 @@ export default function SettingsPage() {
                   Remove
                 </Button>
               )}
+              </span>
             </li>
           ))}
         </ul>
-        {isOwner && <Invites onError={setError} />}
+        {manageMembers && <Invites onError={setError} allowOwner={realOwner} />}
       </Card>
 
-      {isOwner && <DeleteWorkspace name={workspace.name} />}
+      <DataPrivacy workspace={workspace} editable={isOwner} canExport={can(me, "audit")} save={save} />
+
+      {realOwner && <DeleteWorkspace name={workspace.name} />}
     </div>
   );
 }
@@ -343,13 +359,14 @@ function DeleteWorkspace({ name }: { name: string }) {
   );
 }
 
-function Invites({ onError }: { onError: (msg: string) => void }) {
+function Invites({ onError, allowOwner }: { onError: (msg: string) => void; allowOwner: boolean }) {
   const list = useApi<{ invites: Invite[] }>("/workspace/invites");
   const [link, setLink] = useState("");
+  const [role, setRole] = useState<Role>("agent");
 
   async function create() {
     try {
-      const res = await api<{ url: string }>("/workspace/invites", { method: "POST" });
+      const res = await api<{ url: string }>("/workspace/invites", { method: "POST", body: { role } });
       setLink(res.url);
       list.reload();
     } catch (err) {
@@ -360,10 +377,13 @@ function Invites({ onError }: { onError: (msg: string) => void }) {
   return (
     <div className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3 text-sm">
       <div className="flex items-center justify-between">
-        <p className="text-zinc-600">Invite a teammate with a one-time link (valid 7 days). They join as a member.</p>
-        <Button variant="secondary" onClick={create}>
-          Create invite link
-        </Button>
+        <p className="text-zinc-600">Invite a teammate with a one-time link (valid 7 days). They join with the role you pick.</p>
+        <span className="flex items-center gap-2">
+          <RoleSelect value={role} allowOwner={allowOwner} onChange={setRole} />
+          <Button variant="secondary" onClick={create}>
+            Create invite link
+          </Button>
+        </span>
       </div>
       {link && (
         <div className="flex items-center gap-2 rounded-md bg-zinc-50 p-2">
@@ -375,7 +395,7 @@ function Invites({ onError }: { onError: (msg: string) => void }) {
       {(list.data?.invites ?? []).map((i) => (
         <div key={i.id} className="flex items-center justify-between text-xs text-zinc-500">
           <span>
-            Unused invite · created {timeAgo(i.createdAt)} · expires {new Date(i.expiresAt).toLocaleDateString()}
+            Unused invite ({ROLE_LABEL[i.role]}) · created {timeAgo(i.createdAt)} · expires {new Date(i.expiresAt).toLocaleDateString()}
           </span>
           <Button variant="ghost" onClick={() => api(`/workspace/invites/${i.id}`, { method: "DELETE" }).then(list.reload, (err) => onError(errorMessage(err)))}>
             Revoke
@@ -383,5 +403,100 @@ function Invites({ onError }: { onError: (msg: string) => void }) {
         </div>
       ))}
     </div>
+  );
+}
+
+const ROLE_ORDER: Role[] = ["owner", "admin", "agent", "developer", "viewer"];
+
+function RoleSelect({ value, allowOwner, disabled, onChange }: { value: Role; allowOwner: boolean; disabled?: boolean; onChange: (role: Role) => void }) {
+  return (
+    <select
+      className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs"
+      value={value}
+      disabled={disabled}
+      title={ROLE_HINT[value]}
+      onChange={(e) => onChange(e.target.value as Role)}
+    >
+      {ROLE_ORDER.filter((r) => allowOwner || r !== "owner" || value === "owner").map((r) => (
+        <option key={r} value={r} title={ROLE_HINT[r]}>
+          {ROLE_LABEL[r]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Retention, PII masking and the audit log export (Brainstorm §7). */
+function DataPrivacy({
+  workspace,
+  editable,
+  canExport,
+  save,
+}: {
+  workspace: WorkspaceInfo["workspace"];
+  editable: boolean;
+  canExport: boolean;
+  save: (body: Record<string, unknown>, label: string) => Promise<void>;
+}) {
+  const [days, setDays] = useState(workspace.retentionDays ? String(workspace.retentionDays) : "");
+  return (
+    <Card title="Data and privacy">
+      <div className="flex flex-col gap-4 text-sm">
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e: FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const n = days.trim() ? Number(days) : null;
+            void save({ retentionDays: n }, n ? `Conversations older than ${n} days will be deleted.` : "Conversations are kept until you delete them.");
+          }}
+        >
+          <p className="font-medium">Keep conversations for</p>
+          <p className="text-zinc-600">
+            Older chat messages, sent or discarded drafts, team group cards and job logs are deleted every hour. Issues, their timings and pull request links, knowledge and the audit log stay. Empty means keep everything.
+          </p>
+          <div className="flex items-center gap-2">
+            <input type="number" min={7} max={3650} value={days} onChange={(e) => setDays(e.target.value)} placeholder="forever" disabled={!editable} className={`${inputClass} w-32`} />
+            <span className="text-zinc-500">days</span>
+            <Button type="submit" variant="secondary" disabled={!editable}>
+              Save
+            </Button>
+          </div>
+        </form>
+
+        <div className="flex flex-col gap-2">
+          <p className="font-medium">Mask personal data when messages arrive</p>
+          <p className="text-zinc-600">Masked text is what gets stored and what the AI sees. The original is never saved.</p>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={workspace.piiRedactCards} disabled={!editable} onChange={(e) => save({ piiRedactCards: e.target.checked }, e.target.checked ? "Card numbers will be masked." : "Card numbers won't be masked.")} />
+            <span>
+              Card numbers <span className="text-zinc-500">(kept as &quot;card ending 4242&quot;)</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" className="mt-1" checked={workspace.piiRedactContacts} disabled={!editable} onChange={(e) => save({ piiRedactContacts: e.target.checked }, e.target.checked ? "Emails and phone numbers will be masked." : "Emails and phone numbers won't be masked.")} />
+            <span>
+              Emails and phone numbers <span className="text-zinc-500">(turn off if investigations look customers up by email)</span>
+            </span>
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <p className="font-medium">Audit log</p>
+          <p className="text-zinc-600">Every change in this workspace: who did it, what and when.</p>
+          {canExport ? (
+            <div className="flex gap-2">
+              <a className="rounded-md border border-zinc-300 px-3 py-1.5 hover:bg-zinc-50" href="/api/workspace/audit?format=csv">
+                Download CSV
+              </a>
+              <a className="rounded-md border border-zinc-300 px-3 py-1.5 hover:bg-zinc-50" href="/api/workspace/audit?format=json">
+                Download JSON
+              </a>
+            </div>
+          ) : (
+            <p className="text-zinc-500">Only owners and admins can export it.</p>
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }

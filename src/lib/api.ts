@@ -43,9 +43,23 @@ export const errorMessage = (err: unknown) => (err instanceof Error ? err.messag
 
 export type IssueStatus = "open" | "investigating" | "awaiting_approval" | "replied" | "fix_in_progress" | "pr_opened" | "resolved" | "closed";
 
+export type Role = "owner" | "admin" | "agent" | "developer" | "viewer";
+export type Capability = "settings" | "members" | "integrations" | "repos" | "systems" | "reply" | "triage" | "investigate" | "fix" | "directory" | "knowledge" | "audit";
+export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", agent: "Support agent", developer: "Developer", viewer: "Viewer" };
+export const ROLE_HINT: Record<Role, string> = {
+  owner: "Everything, including adding owners and deleting the workspace",
+  admin: "Everything except adding owners and deleting the workspace",
+  agent: "Replies, issues, investigations, clients and people, knowledge",
+  developer: "Issues, investigations, fixes, repositories, systems, knowledge",
+  viewer: "Can look, can't change anything",
+};
+/** Whether the signed-in member's role allows this. The API checks it too. */
+export const can = (me: Me | null | undefined, cap: Capability) => !!me?.can?.includes(cap);
+
 export interface Me {
   user: { id: string; email: string; name: string | null };
-  role: "owner" | "member";
+  role: Role;
+  can: Capability[];
   workspace: { id: string; name: string; autoInvestigate: boolean };
 }
 
@@ -187,8 +201,11 @@ export interface WorkspaceInfo {
     weeklySummary: boolean;
     slaMinutes: number | null;
     styleNotes: string | null;
+    retentionDays: number | null;
+    piiRedactCards: boolean;
+    piiRedactContacts: boolean;
   };
-  members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member"; telegramLinked: boolean }>;
+  members: Array<{ id: string; email: string; name: string | null; role: Role; telegramLinked: boolean }>;
 }
 
 export interface FixResult {

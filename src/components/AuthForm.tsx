@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, ROLE_LABEL, type Role } from "@/lib/api";
 import { PRODUCT } from "@/lib/product";
 import { Button, ErrorText, inputClass } from "./ui";
 
@@ -13,13 +13,13 @@ import { Button, ErrorText, inputClass } from "./ui";
 export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; invite?: string | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [inviteInfo, setInviteInfo] = useState<{ workspaceName: string } | null>(null);
+  const [inviteInfo, setInviteInfo] = useState<{ workspaceName: string; role?: string } | null>(null);
   const [inviteError, setInviteError] = useState("");
 
   useEffect(() => {
     if (!invite) return;
     let cancelled = false;
-    api<{ workspaceName: string }>(`/auth/invites/${encodeURIComponent(invite)}`).then(
+    api<{ workspaceName: string; role?: string }>(`/auth/invites/${encodeURIComponent(invite)}`).then(
       (info) => !cancelled && setInviteInfo(info),
       (err) => !cancelled && setInviteError(errorMessage(err)),
     );
@@ -67,6 +67,11 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
       <div>
         <h1 className="text-2xl font-semibold">{heading}</h1>
         <p className="mt-1 text-sm text-zinc-500">{PRODUCT.tagline}</p>
+        {joining && inviteInfo?.role && (
+          <p className="mt-1 text-sm text-zinc-600">
+            You join as {ROLE_LABEL[inviteInfo.role as Role] ?? inviteInfo.role}.
+          </p>
+        )}
       </div>
       {inviteError && <ErrorText>{inviteError}</ErrorText>}
       <form onSubmit={submit} className="flex flex-col gap-3">

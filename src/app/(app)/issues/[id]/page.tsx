@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { api, errorMessage, type Client, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type System, type Task } from "@/lib/api";
+import { api, can, errorMessage, type Client, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type System, type Task } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { useMe } from "@/components/AppShell";
 import { FailureBox } from "@/components/integrations";
 import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/components/people";
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
@@ -18,6 +19,7 @@ export default function IssuePage() {
   const { data, error: loadError, reload } = useApi<IssueDetail>(`/issues/${id}`, working ? 4000 : 20000);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
+  const me = useMe();
   const error = actionError || loadError;
 
   const nowWorking = data?.tasks.some((t) => ACTIVE.includes(t.state)) ?? false;
@@ -64,18 +66,18 @@ export default function IssuePage() {
         <div className="flex gap-2">
           <Button
             variant="secondary"
-            disabled={busy || investigation?.state === "running" || investigation?.state === "dispatched"}
+            disabled={busy || !can(me, "investigate") || investigation?.state === "running" || investigation?.state === "dispatched"}
             onClick={() => act(() => api(`/issues/${issue.id}/investigate`, { method: "POST", body: { requestId: crypto.randomUUID() } }))}
           >
             {investigation && ACTIVE.includes(investigation.state) ? "Investigating…" : investigation ? "Investigate again" : "Investigate"}
           </Button>
           {issue.status !== "resolved" && (
-            <Button variant="secondary" disabled={busy} onClick={() => act(() => api(`/issues/${issue.id}`, { method: "PATCH", body: { status: "resolved" } }))}>
+            <Button variant="secondary" disabled={busy || !can(me, "triage")} onClick={() => act(() => api(`/issues/${issue.id}`, { method: "PATCH", body: { status: "resolved" } }))}>
               Resolve
             </Button>
           )}
           {(issue.status === "resolved" || issue.status === "closed") && (
-            <Button variant="ghost" disabled={busy} onClick={() => act(() => api(`/issues/${issue.id}`, { method: "PATCH", body: { status: "open" } }))}>
+            <Button variant="ghost" disabled={busy || !can(me, "triage")} onClick={() => act(() => api(`/issues/${issue.id}`, { method: "PATCH", body: { status: "open" } }))}>
               Reopen
             </Button>
           )}
@@ -231,6 +233,8 @@ function WhoIsThis({ issueId, draft, onChange }: { issueId: string; draft?: Draf
 }
 
 function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId: string; draft?: Draft; botActive: boolean; endUser: string | null; onChange: () => Promise<void> }) {
+  const me = useMe();
+  const mayReply = can(me, "reply");
   const [body, setBody] = useState(draft?.body ?? "");
   const [composing, setComposing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -302,19 +306,19 @@ function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId
         <div className="flex flex-wrap gap-2">
           {draft ? (
             <>
-              <Button onClick={approve} disabled={busy || !botActive || tooLong || !body.trim() || draft.status === "approved"}>
+              <Button onClick={approve} disabled={busy || !mayReply || !botActive || tooLong || !body.trim() || draft.status === "approved"}>
                 {busy ? "Sending…" : draft.status === "send_failed" ? "Retry send" : "Approve & send"}
               </Button>
-              <Button variant="secondary" disabled={busy || !dirty || tooLong} onClick={() => run(() => api(`/drafts/${draft.id}`, { method: "PATCH", body: { body } }))}>
+              <Button variant="secondary" disabled={busy || !mayReply || !dirty || tooLong} onClick={() => run(() => api(`/drafts/${draft.id}`, { method: "PATCH", body: { body } }))}>
                 Save
               </Button>
-              <Button variant="danger" disabled={busy || draft.status === "approved"} onClick={() => run(() => api(`/drafts/${draft.id}/discard`, { method: "POST" }))}>
+              <Button variant="danger" disabled={busy || !mayReply || draft.status === "approved"} onClick={() => run(() => api(`/drafts/${draft.id}/discard`, { method: "POST" }))}>
                 Discard
               </Button>
             </>
           ) : (
             <>
-              <Button disabled={busy || !body.trim() || tooLong} onClick={() => run(async () => { await api(`/issues/${issueId}/drafts`, { method: "POST", body: { body } }); setComposing(false); })}>
+              <Button disabled={busy || !mayReply || !body.trim() || tooLong} onClick={() => run(async () => { await api(`/issues/${issueId}/drafts`, { method: "POST", body: { body } }); setComposing(false); })}>
                 Save draft
               </Button>
               <Button variant="ghost" onClick={() => setComposing(false)}>
@@ -329,6 +333,7 @@ function ReplyEditor({ issueId, draft, botActive, endUser, onChange }: { issueId
 }
 
 function InvestigationCard({ task, onChange }: { task: Task; onChange: () => Promise<void> }) {
+  const me = useMe();
   const [busy, setBusy] = useState(false);
   const result = task.state === "completed" ? (task.result as Investigation | null) : null;
 
@@ -346,7 +351,7 @@ function InvestigationCard({ task, onChange }: { task: Task; onChange: () => Pro
         <div className="flex flex-col gap-2">
           <FailureBox task={task} />
           <div>
-            <Button variant="secondary" disabled={busy} onClick={retry}>
+            <Button variant="secondary" disabled={busy || !can(me, "investigate")} onClick={retry}>
               Retry
             </Button>
           </div>
@@ -423,6 +428,7 @@ function InvestigationCard({ task, onChange }: { task: Task; onChange: () => Pro
 }
 
 function FixCard({ issue, tasks, onChange }: { issue: IssueDetail["issue"]; tasks: Task[]; onChange: () => Promise<void> }) {
+  const me = useMe();
   const { data: repoData } = useApi<{ repositories: Repo[] }>("/github/repositories");
   const repos = (repoData?.repositories ?? []).filter((r) => r.enabled);
   const [picked, setPicked] = useState("");
@@ -457,7 +463,7 @@ function FixCard({ issue, tasks, onChange }: { issue: IssueDetail["issue"]; task
         {!open && !running && (
           <div className="flex items-center justify-between gap-3">
             <p className="text-zinc-500">{latest ? "Need another attempt?" : "Runs in your GitHub Actions and opens a pull request. Nothing is merged."}</p>
-            <Button variant="secondary" disabled={repos.length === 0} onClick={() => setOpen(true)}>
+            <Button variant="secondary" disabled={repos.length === 0 || !can(me, "fix")} title={can(me, "fix") ? undefined : "Your role can't start fixes"} onClick={() => setOpen(true)}>
               {latest ? "New fix" : "Create fix"}
             </Button>
           </div>

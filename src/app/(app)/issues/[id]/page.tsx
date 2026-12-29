@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { api, errorMessage, type Client, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type Task } from "@/lib/api";
+import { api, errorMessage, type Client, type Draft, type FixResult, type Investigation, type IssueDetail, type Repo, type System, type Task } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { FailureBox } from "@/components/integrations";
 import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/components/people";
@@ -104,6 +104,7 @@ export default function IssuePage() {
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
           <FixCard issue={issue} tasks={tasks.filter((t) => t.type === "fix")} onChange={load} />
 
+          <SystemPicker issueId={issue.id} systemId={issue.systemId ?? null} onChange={load} />
           <TriageCard triage={issue.triage} status={issue.triageStatus} />
           <Card title="Timeline">
             <ol className="flex flex-col gap-1.5 text-sm">
@@ -496,15 +497,34 @@ function FixResultView({ task }: { task: Task }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge value={result.status} />
         <Badge value={result.tests.status} label={`tests ${result.tests.status.replace(/_/g, " ")}`} />
-        {task.pr && <Badge value={task.pr.status} label={`PR ${task.pr.status}`} />}
+        {task.pr && !task.changeSet && <Badge value={task.pr.status} label={`PR ${task.pr.status}`} />}
+        {task.changeSet && task.changeSet.total > 1 && <Badge value={task.changeSet.merged === task.changeSet.total ? "merged" : "open"} label={`${task.changeSet.merged} of ${task.changeSet.total} merged`} />}
       </div>
-      {task.pr && (
+      {task.changeSet && task.changeSet.total > 1 ? (
+        <ol className="flex flex-col gap-1">
+          {[...task.changeSet.pullRequests].sort((a, b) => a.mergeOrder - b.mergeOrder).map((p) => (
+            <li key={p.url} className="flex items-center gap-2">
+              <span className="w-4 text-xs text-zinc-400">{p.mergeOrder}.</span>
+              <a href={p.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
+                {p.repository} #{p.number} ↗
+              </a>
+              <Badge value={p.status} />
+            </li>
+          ))}
+          <li className="text-xs text-zinc-500">Merge them in this order.</li>
+        </ol>
+      ) : task.pr && (
         <a href={task.pr.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
           #{task.pr.number} · {task.pr.branch}
           {result.pr?.draft ? " (draft)" : ""} ↗
         </a>
       )}
       <p className="whitespace-pre-wrap text-zinc-800">{result.summary}</p>
+      {result.contract_changes && result.contract_changes.length > 0 && (
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Shared contract change: review with the teams that call it before merging ({result.contract_changes.join(", ")}).
+        </p>
+      )}
       {result.violations && result.violations.length > 0 && (
         <p className="text-red-700">Touched protected paths: {result.violations.join(", ")}</p>
       )}
@@ -551,6 +571,39 @@ function TriageCard({ triage, status }: { triage: Record<string, unknown> | null
         {t.reasoning_summary && <p className="text-zinc-700">{t.reasoning_summary}</p>}
         {t.suggested_next_step && <p className="text-zinc-500">Suggested: {t.suggested_next_step}</p>}
       </div>
+    </Card>
+  );
+}
+
+/** Which product (system) this issue is about. Only shown when the workspace has systems. */
+function SystemPicker({ issueId, systemId, onChange }: { issueId: string; systemId: string | null; onChange: () => Promise<void> }) {
+  const { data } = useApi<{ systems: System[] }>("/systems");
+  const [error, setError] = useState("");
+  if (!data || data.systems.length === 0) return null;
+  return (
+    <Card title="System">
+      <select
+        className={inputClass}
+        value={systemId ?? ""}
+        onChange={async (e) => {
+          setError("");
+          try {
+            await api(`/issues/${issueId}`, { method: "PATCH", body: { systemId: e.target.value || null } });
+            await onChange();
+          } catch (err) {
+            setError(errorMessage(err));
+          }
+        }}
+      >
+        <option value="">{data.systems.length === 1 ? `Automatic (${data.systems[0]!.name})` : "Not set"}</option>
+        {data.systems.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+      <p className="mt-1 text-xs text-zinc-500">The next investigation looks across this system&apos;s repos and databases.</p>
+      <ErrorText>{error}</ErrorText>
     </Card>
   );
 }

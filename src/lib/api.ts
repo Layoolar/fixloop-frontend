@@ -79,8 +79,16 @@ export interface Task {
   issueSummary?: string | null;
   runUrl?: string | null;
   pr: { number: number; url: string; branch: string; status: "open" | "closed" | "merged" | "not_created" } | null;
+  /** Every PR of a fix, in merge order. A fix across several repos has more than one. */
+  changeSet?: ChangeSet | null;
   createdAt: string;
   finishedAt: string | null;
+}
+
+export interface ChangeSet {
+  pullRequests: Array<{ repository: string; number: number; url: string; branch: string; mergeOrder: number; status: "open" | "closed" | "merged" | "not_created" }>;
+  merged: number;
+  total: number;
 }
 
 export interface FailureHelp {
@@ -179,6 +187,8 @@ export interface FixResult {
   tests: { status: "passed" | "failed" | "not_run" | "timed_out" | "not_configured"; command: string | null; output_excerpt: string | null };
   pr: { number: number; url: string; branch: string; draft: boolean } | null;
   violations?: string[];
+  /** Changed files that define an API shape other services rely on. */
+  contract_changes?: string[];
 }
 
 export interface Draft {
@@ -227,6 +237,7 @@ export interface IssueDetail {
     triageStatus: string;
     suggestedRepoId: string | null;
     targetRepoId: string | null;
+    systemId?: string | null;
     createdAt: string;
   };
   conversation: {
@@ -293,4 +304,19 @@ export interface Repo {
   enabled: boolean;
   workflowStatus: "unknown" | "missing" | "present";
   lastCheckedAt: string | null;
+}
+
+export type HubAccess = "none" | "github_app" | "token";
+
+/** A product made of several repos (and databases) that one investigation can look across. */
+export interface System {
+  id: string;
+  name: string;
+  description: string | null;
+  hubRepoId: string | null;
+  hubAccess: HubAccess;
+  repositories: Array<{ id: string; fullName: string; description: string | null; workflowStatus: Repo["workflowStatus"] }>;
+  databases: Array<{ name: string; description: string | null; secret: string }>;
+  serviceMap: { edges: Array<{ from: string; to: string; via?: string | null }> };
+  createdAt: string;
 }

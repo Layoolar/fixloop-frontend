@@ -247,7 +247,7 @@ export interface IdentityCandidate {
 export interface Investigation {
   status: string;
   diagnosis: string;
-  facts: Array<{ statement: string; evidence: Array<{ type: "sql" | "code"; ref: string }> }>;
+  facts: Array<{ statement: string; evidence: Array<{ type: "sql" | "code" | "log"; ref: string }> }>;
   hypotheses: string[];
   draft_reply: string;
   confidence: number;
@@ -255,6 +255,7 @@ export interface Investigation {
   suggested_fix_repo: string | null;
   identity_verified: boolean;
   queries: Array<{ id: string; sql: string; row_count: number; duration_ms: number; error?: string | null }>;
+  log_queries?: Array<{ id: string; source: string; query: string; count: number; duration_ms: number; error?: string | null }>;
   files_examined: string[];
 }
 

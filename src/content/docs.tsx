@@ -167,11 +167,148 @@ export const DOCS: DocPage[] = [
           <li>
             Put the URL in the <code>FIXLOOP_DATABASE_URL</code> secret: <code>postgresql://support_readonly:PASSWORD@HOST:5432/your_db?sslmode=require</code>.
           </li>
-          <li>GitHub-hosted runners connect from the public internet. A database only reachable inside a private network (e.g. a VPC) won&apos;t work yet.</li>
+          <li>
+            GitHub-hosted runners connect from the public internet. For a database only reachable inside your network, see <Link href="/docs/private-database">Private databases</Link>.
+          </li>
         </ul>
         <p>
           On top of this user, every query is checked (one plain <code>SELECT</code>, no side-effect functions, no system schemas), runs inside a read-only transaction with a timeout, and returns at most <code>row_limit</code> rows. Password, token, key and card columns are hidden from the agent automatically.
         </p>
+      </>
+    ),
+  },
+  {
+    slug: "private-database",
+    title: "Private databases",
+    summary: "Databases only reachable inside your network (VPC, on-premises).",
+    body: (
+      <>
+        <p>Pick one. Both keep the database password inside your network.</p>
+        <h2>Option A: your own runner</h2>
+        <ol>
+          <li>Start a GitHub self-hosted runner on a machine that can reach the database (GitHub: Settings, Actions, Runners, New self-hosted runner). Give it a label, e.g. <code>fixloop</code>.</li>
+          <li>Run <code>npx fixloop runner</code>, or set the repository variable <code>FIXLOOP_RUNS_ON</code> to <code>[&quot;self-hosted&quot;,&quot;fixloop&quot;]</code>.</li>
+          <li>Keep <code>FIXLOOP_DATABASE_URL</code> as a normal <code>postgresql://</code> URL with the private host name.</li>
+        </ol>
+        <p>Use a dedicated machine or container: the runner also checks out your code.</p>
+        <h2>Option B: the {N} connector</h2>
+        <p>A small container next to the database. GitHub&apos;s own runners call it over HTTPS with a token; it checks each query again and runs it read-only.</p>
+        <ol>
+          <li>Build it from the open-source Action repo: <code>docker build -f connector/Dockerfile -t fixloop-connector .</code></li>
+          <li>Make a token: <code>openssl rand -hex 32</code>.</li>
+          <li>
+            Run it inside your network with:
+            <Code>{`DATABASE_URL=postgresql://support_readonly:PASSWORD@db.internal:5432/app
+CONNECTOR_TOKEN=<the token>
+SCHEMAS=public                # the most it will ever read
+ALLOWED_TABLES=               # optional: only these tables
+REDACT_COLUMNS=users.email    # optional: always hidden
+ROW_LIMIT=200
+STATEMENT_TIMEOUT_MS=10000
+PORT=8080
+# HTTPS: put it behind your load balancer, or set TLS_CERT_FILE and TLS_KEY_FILE`}</Code>
+          </li>
+          <li>Expose only that HTTPS port, e.g. at <code>https://fixloop-db.example.com</code>. The database itself stays private.</li>
+          <li>Set <code>FIXLOOP_DATABASE_URL</code> to <code>https://fixloop:TOKEN@fixloop-db.example.com</code>. A system&apos;s other databases (<code>FIXLOOP_DB_&lt;NAME&gt;</code>) can use their own connectors.</li>
+          <li>Run the connection test on the Setup page.</li>
+        </ol>
+        <p>
+          Still use a <Link href="/docs/read-only-postgres">read-only database user</Link>. The connector logs each query (text and row count, never rows) to its output, refuses anything but one plain <code>SELECT</code>, allows 120 requests a minute by default, and requests can only narrow its limits.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "log-search",
+    title: "Log and error search",
+    summary: "Let investigations search Sentry, Datadog, CloudWatch or Grafana Loki.",
+    body: (
+      <>
+        <ol>
+          <li>
+            Add read-only keys as secrets in the investigation-home repo:
+            <ul>
+              <li>Sentry: <code>SENTRY_AUTH_TOKEN</code> (scopes <code>event:read</code>, <code>project:read</code>).</li>
+              <li>Datadog: <code>DATADOG_API_KEY</code> and <code>DATADOG_APP_KEY</code> (scope <code>logs_read_data</code>).</li>
+              <li>CloudWatch: <code>FIXLOOP_AWS_ACCESS_KEY_ID</code> and <code>FIXLOOP_AWS_SECRET_ACCESS_KEY</code> for an IAM user allowed only <code>logs:FilterLogEvents</code> on your log groups.</li>
+              <li>Grafana Loki: <code>LOKI_TOKEN</code> (Grafana Cloud: <code>user-id:token</code>).</li>
+            </ul>
+          </li>
+          <li>Copy the workflow from Setup again: it passes these secrets as <code>log-secrets</code> to investigate jobs only.</li>
+          <li>
+            Say which sources to use in <code>.fixloop.yml</code>:
+            <Code>{`logs:
+  lookback_hours: 24          # never searches further back (max 168)
+  sentry: { org: acme, projects: [api] }
+  datadog: { site: datadoghq.com, query: "service:api" }
+  cloudwatch: { region: eu-west-1, log_groups: [/aws/lambda/api] }
+  loki: { url: "https://logs-prod-012.grafana.net", selector: '{app="api"}' }`}</Code>
+          </li>
+        </ol>
+        <p>
+          Each search gets an id (<code>l1</code>, <code>l2</code>…) that facts must cite, like SQL queries. {N} receives the search text and result count; log lines only if the agent quotes them in its findings. Secrets in results are masked. Fix jobs never get log keys.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "slack",
+    title: "Slack",
+    summary: "Customer channels (Slack Connect) and a team channel for approvals.",
+    body: (
+      <>
+        <ol>
+          <li>Integrations, Slack: copy the app manifest. In Slack: api.slack.com/apps, Create New App, From a manifest, paste it, then Install to Workspace.</li>
+          <li>Paste the Bot User OAuth Token (<code>xoxb-…</code>) and the Signing Secret (Basic Information) into {N}.</li>
+          <li>Invite the bot to each channel: <code>/invite @YourApp</code>. Shared Slack Connect channels work the same way.</li>
+          <li>In {N}, set each channel to a client, <b>Customers</b>, or <b>Our team channel</b>. The team channel gets the Approve, Edit and Discard buttons.</li>
+        </ol>
+        <p>Only teammates whose Slack email matches their {N} login, and whose role can reply, can approve from Slack.</p>
+      </>
+    ),
+  },
+  {
+    slug: "helpdesks",
+    title: "Zendesk, Intercom, Freshdesk, HubSpot",
+    summary: "Investigate helpdesk tickets and add the findings as a private note.",
+    body: (
+      <>
+        <ol>
+          <li>
+            Integrations, Helpdesk: choose yours and paste a key:
+            <ul>
+              <li>Zendesk: subdomain, agent email and API token.</li>
+              <li>Freshdesk: domain and API key.</li>
+              <li>Intercom: access token and the app&apos;s client secret.</li>
+              <li>HubSpot: a private app token with the tickets scope.</li>
+            </ul>
+          </li>
+          <li>Copy the webhook URL and secret {N} shows (once) and follow the steps shown under it, in your helpdesk.</li>
+        </ol>
+        <p>
+          Approving a draft adds it to the ticket as a <b>private note</b> for your agent to send; {N} doesn&apos;t reply to the customer directly. With &quot;Add the private note as soon as the investigation finishes&quot; on, the note is added as soon as the investigation finishes.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "issue-trackers",
+    title: "Linear, Jira, GitHub Issues",
+    summary: "Turn an issue into a ticket and hear back when the fix is live.",
+    body: (
+      <>
+        <ol>
+          <li>
+            Integrations, Issue tracker:
+            <ul>
+              <li>Linear: a personal API key and the team.</li>
+              <li>Jira Cloud: site (<code>acme.atlassian.net</code>), email, API token, project key.</li>
+              <li>GitHub Issues: pick a connected repo. Your GitHub App needs Issues read and write.</li>
+            </ul>
+          </li>
+          <li>On an issue, click <b>Create in Linear</b> (or Jira, GitHub Issues). The ticket gets the summary, findings and a link back.</li>
+        </ol>
+        <p>When the fix is deployed, {N} comments on the ticket.</p>
       </>
     ),
   },

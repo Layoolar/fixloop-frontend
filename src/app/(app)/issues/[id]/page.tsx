@@ -413,6 +413,21 @@ function InvestigationCard({ task, onChange }: { task: Task; onChange: () => Pro
               </ul>
             </details>
           )}
+          {(result.log_queries?.length ?? 0) > 0 && (
+            <details>
+              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-500">Log searches ({result.log_queries!.length})</summary>
+              <ul className="mt-2 flex flex-col gap-2">
+                {result.log_queries!.map((q) => (
+                  <li key={q.id}>
+                    <code className="block whitespace-pre-wrap rounded bg-zinc-50 p-2 text-xs">
+                      {q.id} · {q.source}: {q.query}
+                    </code>
+                    <span className="text-xs text-zinc-500">{q.error ? `error: ${q.error}` : `${q.count} results · ${q.duration_ms} ms`}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {result.files_examined.length > 0 && (
             <details>
               <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-zinc-500">Files read ({result.files_examined.length})</summary>

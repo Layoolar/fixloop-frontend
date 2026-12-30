@@ -11,7 +11,7 @@ import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/component
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const ACTIVE = ["created", "dispatched", "running"];
-const SOURCE_LABEL: Record<string, string> = { telegram: "Telegram", slack: "Slack", zendesk: "Zendesk", intercom: "Intercom", freshdesk: "Freshdesk", hubspot: "HubSpot" };
+const SOURCE_LABEL: Record<string, string> = { telegram: "Telegram", slack: "Slack", whatsapp: "WhatsApp", zendesk: "Zendesk", intercom: "Intercom", freshdesk: "Freshdesk", hubspot: "HubSpot" };
 
 export default function IssuePage() {
   const { id } = useParams<{ id: string }>();
@@ -101,7 +101,7 @@ export default function IssuePage() {
               ))}
             </ol>
           </Card>
-          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} noteOnly={!!conversation.noteOnly} source={SOURCE_LABEL[conversation.source] ?? conversation.source} endUser={chatName} onChange={load} />
+          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} noteOnly={!!conversation.noteOnly} listenOnly={!!conversation.listenOnly} replyWindowEndsAt={conversation.replyWindowEndsAt ?? null} source={SOURCE_LABEL[conversation.source] ?? conversation.source} endUser={chatName} onChange={load} />
         </div>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
@@ -234,7 +234,27 @@ function WhoIsThis({ issueId, draft, onChange }: { issueId: string; draft?: Draf
   );
 }
 
-function ReplyEditor({ issueId, draft, botActive, noteOnly, source, endUser, onChange }: { issueId: string; draft?: Draft; botActive: boolean; noteOnly: boolean; source: string; endUser: string | null; onChange: () => Promise<void> }) {
+function ReplyEditor({
+  issueId,
+  draft,
+  botActive,
+  noteOnly,
+  listenOnly,
+  replyWindowEndsAt,
+  source,
+  endUser,
+  onChange,
+}: {
+  issueId: string;
+  draft?: Draft;
+  botActive: boolean;
+  noteOnly: boolean;
+  listenOnly: boolean;
+  replyWindowEndsAt: string | null;
+  source: string;
+  endUser: string | null;
+  onChange: () => Promise<void>;
+}) {
   const me = useMe();
   const mayReply = can(me, "reply");
   const [body, setBody] = useState(draft?.body ?? "");
@@ -281,7 +301,7 @@ function ReplyEditor({ issueId, draft, botActive, noteOnly, source, endUser, onC
 
   async function approve() {
     if (!draft) return;
-    if (!window.confirm(`Send this reply to ${endUser ?? "the user"} on Telegram?`)) return;
+    if (!window.confirm(noteOnly ? `Add this as a private note on the ${source} ticket?` : `Send this reply to ${endUser ?? "the user"} on ${source}?`)) return;
     await run(async () => {
       if (dirty) await api(`/drafts/${draft.id}`, { method: "PATCH", body: { body } });
       await api(`/drafts/${draft.id}/approve`, { method: "POST" });
@@ -293,6 +313,8 @@ function ReplyEditor({ issueId, draft, botActive, noteOnly, source, endUser, onC
       <div className="flex flex-col gap-3">
         {draft?.status === "send_failed" && <ErrorText>Sending failed: {draft.sendError}. Fix the problem and try again.</ErrorText>}
         {!botActive && <ErrorText>The {source} connection for this conversation is disconnected. Reconnect it on the Integrations page to send.</ErrorText>}
+        {listenOnly && <p className="text-xs text-zinc-500">This WhatsApp line only listens. Copy the reply and send it from your usual channel.</p>}
+        {!listenOnly && replyWindowEndsAt && <WindowNote endsAt={replyWindowEndsAt} />}
         {noteOnly && <p className="text-xs text-zinc-500">This is a {source} ticket: approving adds the findings and this reply as a private note there. Your team sends the reply from {source}.</p>}
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} className={inputClass} disabled={busy || draft?.status === "approved"} />
         <div className="flex items-center justify-between text-xs text-zinc-500">
@@ -309,7 +331,7 @@ function ReplyEditor({ issueId, draft, botActive, noteOnly, source, endUser, onC
         <div className="flex flex-wrap gap-2">
           {draft ? (
             <>
-              <Button onClick={approve} disabled={busy || !mayReply || !botActive || tooLong || !body.trim() || draft.status === "approved"}>
+              <Button onClick={approve} disabled={busy || !mayReply || !botActive || listenOnly || tooLong || !body.trim() || draft.status === "approved"}>
                 {busy ? "Sending…" : draft.status === "send_failed" ? "Retry send" : noteOnly ? "Add as private note" : "Approve & send"}
               </Button>
               <Button variant="secondary" disabled={busy || !mayReply || !dirty || tooLong} onClick={() => run(() => api(`/drafts/${draft.id}`, { method: "PATCH", body: { body } }))}>
@@ -755,4 +777,15 @@ function TicketCard({ issue, onChange }: { issue: IssueDetail["issue"]; onChange
       <ErrorText>{error}</ErrorText>
     </Card>
   );
+}
+
+/** WhatsApp only allows free-form replies within 24 hours of the customer's last message. */
+function WindowNote({ endsAt }: { endsAt: string }) {
+  const [now] = useState(() => Date.now());
+  const left = new Date(endsAt).getTime() - now;
+  if (left <= 0) {
+    return <ErrorText>WhatsApp&apos;s 24-hour reply window has closed. Ask the customer to write again, or reply from another channel.</ErrorText>;
+  }
+  const hours = Math.floor(left / 3_600_000);
+  return <p className="text-xs text-zinc-500">WhatsApp reply window: {hours >= 1 ? `${hours} h` : `${Math.max(1, Math.round(left / 60_000))} min`} left.</p>;
 }

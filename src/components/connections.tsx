@@ -7,7 +7,7 @@ import { useMe } from "@/components/AppShell";
 import { CopyButton } from "@/components/CopyButton";
 import { Badge, Button, ErrorText, Spinner, inputClass } from "@/components/ui";
 
-// Step 8: Slack, helpdesks and issue trackers on the Integrations page.
+// Step 8: Slack, helpdesks and issue trackers on the Integrations page; WhatsApp (Roadmap §1).
 
 function useRun(onChange: () => void) {
   const [busy, setBusy] = useState(false);
@@ -370,6 +370,71 @@ export function TrackerPanel({ data, repos, onChange }: { data: Connections; rep
           </div>
         </form>
       )}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// WhatsApp (Fixloop's own number)
+
+export function WhatsAppPanel({ data, onChange }: { data: Connections; onChange: () => void }) {
+  const me = useMe();
+  const editable = can(me, "integrations");
+  const { busy, error, run } = useRun(onChange);
+  const wa = data.whatsapp;
+
+  if (!wa.available) {
+    return <p className="text-sm text-zinc-500">WhatsApp isn&apos;t set up on this Fixloop server yet.</p>;
+  }
+
+  if (!wa.connected) {
+    return (
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-zinc-600">
+          Customers message Fixloop&apos;s WhatsApp number{wa.number ? ` (${wa.number})` : ""} through your support link, and each chat becomes an issue for your team. Nothing to set up at Meta.
+        </p>
+        <div>
+          <Button disabled={busy || !editable} onClick={() => run(() => api("/connections/whatsapp", { method: "POST" }))}>
+            {busy ? "Turning on…" : "Turn on WhatsApp"}
+          </Button>
+        </div>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    );
+  }
+
+  const c = wa.connected;
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <div className="flex items-center justify-between">
+        <span>
+          <Badge value="present" label="On" /> {wa.number ?? "Fixloop's number"}
+        </span>
+        {editable && (
+          <Button variant="ghost" disabled={busy} onClick={() => window.confirm("Turn off WhatsApp? People who used your link stop reaching you.") && run(() => api("/connections/whatsapp", { method: "DELETE" }))}>
+            Turn off
+          </Button>
+        )}
+      </div>
+      {c.link ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-zinc-600">Your support link. Put it on your site, app or emails; opening it starts a chat with your team:</span>
+          <div className="flex items-start gap-2">
+            <code className="flex-1 break-all rounded-md bg-zinc-50 p-2 text-xs">{c.link}</code>
+            <CopyButton text={c.link} />
+          </div>
+        </div>
+      ) : (
+        <ErrorText>Couldn&apos;t load the number from Meta, so the link isn&apos;t available right now.</ErrorText>
+      )}
+      <label className="flex items-start gap-2">
+        <input type="checkbox" className="mt-1" checked={c.listenOnly} disabled={!editable || busy} onChange={(e) => run(() => api("/connections/whatsapp", { method: "PATCH", body: { listenOnly: e.target.checked } }))} />
+        <span>Listen only: send one &quot;we got your message&quot;, then your team replies from its usual channel (not from Fixloop).</span>
+      </label>
+      <p className="text-xs text-zinc-500">
+        WhatsApp allows replies only within 24 hours of the customer&apos;s last message. Customers write to you one-to-one; group chats aren&apos;t possible on this number.
+      </p>
       <ErrorText>{error}</ErrorText>
     </div>
   );

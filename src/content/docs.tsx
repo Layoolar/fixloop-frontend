@@ -252,6 +252,27 @@ PORT=8080
     ),
   },
   {
+    slug: "whatsapp",
+    title: "WhatsApp",
+    summary: `Customers message ${N}'s WhatsApp number through your support link.`,
+    body: (
+      <>
+        <ol>
+          <li>Integrations, WhatsApp: click <b>Turn on WhatsApp</b>.</li>
+          <li>Copy your support link and put it where customers look for help (site, app, emails). Opening it starts a chat with your team.</li>
+        </ol>
+        <ul>
+          <li>Each customer writes one-to-one. Their phone number tells you who they are; set their client in People once.</li>
+          <li>Replies are possible only within 24 hours of the customer&apos;s last message (a WhatsApp rule). The issue page shows the time left.</li>
+          <li>
+            <b>Listen only</b>: {N} sends one &quot;we got your message&quot;, and your team replies from its usual channel.
+          </li>
+          <li>Group chats aren&apos;t possible on this number. Use Telegram or Slack for a group per client.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
     slug: "slack",
     title: "Slack",
     summary: "Customer channels (Slack Connect) and a team channel for approvals.",

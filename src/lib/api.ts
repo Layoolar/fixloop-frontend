@@ -292,6 +292,10 @@ export interface IssueDetail {
     botActive: boolean;
     /** Helpdesk ticket: approving posts a private note; the team replies from the helpdesk. */
     noteOnly?: boolean;
+    /** WhatsApp listen-only: replies go out from another channel. */
+    listenOnly?: boolean;
+    /** WhatsApp: free-form replies only until 24 hours after the customer's last message. */
+    replyWindowEndsAt?: string | null;
     messages: Array<{ id: string; direction: "inbound" | "outbound"; text: string; sentAt: string; senderName: string | null; senderRef: string | null }>;
   };
   trust: { level: TrustLevel; client: { name: string; ref: string | null } | null; customerRef: string | null; sharing: string };
@@ -424,4 +428,10 @@ export interface Connections {
     createdAt: string;
   }>;
   trackers: Array<{ id: string; kind: "linear" | "jira" | "github"; label: string; settings: Record<string, unknown>; status: string; createdAt: string }>;
+  whatsapp: {
+    /** This server has Fixloop's WhatsApp number set up. */
+    available: boolean;
+    number: string | null;
+    connected: { id: string; listenOnly: boolean; startCode: string; link: string | null; createdAt: string } | null;
+  };
 }

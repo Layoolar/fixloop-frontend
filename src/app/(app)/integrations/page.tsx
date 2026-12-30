@@ -5,7 +5,7 @@ import { useCallback } from "react";
 import type { Connections, Integrations, ReposResponse } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { GitHubPanel, RepoRow, TelegramPanel, WorkflowInstructions } from "@/components/integrations";
-import { HelpdeskPanel, SlackPanel, TrackerPanel } from "@/components/connections";
+import { HelpdeskPanel, SlackPanel, TrackerPanel, WhatsAppPanel } from "@/components/connections";
 import { Card, Empty, ErrorText, Spinner } from "@/components/ui";
 
 export default function IntegrationsPage() {
@@ -31,6 +31,9 @@ export default function IntegrationsPage() {
       <ErrorText>{error}</ErrorText>
       <Card title="Telegram">
         <TelegramPanel integrations={integ.data} onChange={reload} />
+      </Card>
+      <Card title="WhatsApp">
+        <WhatsAppPanel data={conns.data} onChange={reload} />
       </Card>
       <Card title="Slack">
         <SlackPanel data={conns.data} onChange={reload} />

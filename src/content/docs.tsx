@@ -12,8 +12,8 @@ export interface DocPage {
   body: ReactNode;
 }
 
-/** Pages kept out of search results and the sitemap until they are final. */
-export const DRAFT_DOCS = ["terms"];
+/** Pages kept out of search results and the sitemap until they are final. (The draft terms moved to /terms.) */
+export const DRAFT_DOCS: string[] = [];
 
 /** Sidebar and index sections, in reading order. Pages not listed here show last, without a heading. */
 const GROUPS: Array<{ title: string; slugs: string[] }> = [
@@ -704,7 +704,10 @@ export const DOCS: DocPage[] = [
     summary: "What the connection test checks, and how to run it again.",
     body: (
       <>
-        <p>The test starts by itself when the helper file appears in your main app. It takes 1 to 2 minutes and checks three things:</p>
+        <p>
+          The test starts by itself once your main app has both the helper file and a Claude key (or the trial). If you added the key on GitHub&apos;s own page and the
+          optional Secrets permission isn&apos;t on, click <b>Test connection</b> instead. It takes 1 to 2 minutes and checks three things:
+        </p>
         <ul>
           <li>
             <b>GitHub:</b> the job really runs in your GitHub.
@@ -859,8 +862,9 @@ export const DOCS: DocPage[] = [
           <dd>Sign in with an account that manages the project, or paste the address once instead.</dd>
           <dt>Connected, but answers say a table is empty</dt>
           <dd>
-            Supabase’s row-level security (rules about who sees which rows) may be hiding rows from the new login. Your developer can add a read rule for each table. The login’s name is on
-            the Go deeper page or in Supabase’s list of database roles.
+            Supabase’s row-level security (rules about who sees which rows) may be hiding rows from the new login. {N} asks for the login to be allowed past those rules (it stays
+            read-only); if the project doesn&apos;t allow that, your developer can add a read rule for each table. The login’s name is on the Go deeper page or in Supabase’s list of
+            database roles.
             <Code>{RLS_SQL}</Code>
           </dd>
         </dl>
@@ -1122,35 +1126,35 @@ export const DOCS: DocPage[] = [
     summary: "Short answers to common questions.",
     body: (
       <>
-        <h3>Do I need a developer?</h3>
+        <h2>Do I need a developer?</h2>
         <p>
           Not to start answering customers. You need one, or access to your company’s GitHub, to connect your app. <Link href="/docs/send-to-developer">Send them a link</Link>.
         </p>
-        <h3>Will it message my customers without asking me?</h3>
+        <h2>Will it message my customers without asking me?</h2>
         <p>
           Answers go to customers only after a person approves them. Only two short messages are automatic: a hello when someone opens your WhatsApp or Telegram link, and “we got your message”, which you can turn off in Settings.
         </p>
-        <h3>Where can customers message us?</h3>
+        <h2>Where can customers message us?</h2>
         <p>WhatsApp, Telegram, Slack, Zendesk, Intercom, Freshdesk and HubSpot.</p>
-        <h3>Who pays for the AI?</h3>
+        <h2>Who pays for the AI?</h2>
         <p>
           Quick answers, sorting of new messages and the setup helper run on {N}’s Claude. Investigations and fixes run on <Link href="/docs/claude-key">your own Claude key</Link>, which you
           pay Anthropic for, or on <Link href="/docs/trial-claude">trial Claude</Link> while it lasts.
         </p>
-        <h3>Does it work with MySQL or MongoDB?</h3>
+        <h2>Does it work with MySQL or MongoDB?</h2>
         <p>Not yet. Only Postgres databases, which includes Supabase and Neon.</p>
-        <h3>We have several repositories. Can one fix span them?</h3>
+        <h2>We have several repositories. Can one fix span them?</h2>
         <p>
           Yes, if you group them as one product and give the job access to all of them. Your developer can set this up on the <b>Systems</b> page and with the{" "}
           <Link href="/docs/command-line">command line</Link>. Otherwise each fix is for one repository.
         </p>
-        <h3>How long does a job take?</h3>
+        <h2>How long does a job take?</h2>
         <p>GitHub may need a few minutes to start, then the work takes a few more. Investigations stop at 20 minutes and fixes at 30.</p>
-        <h3>Does it check who the customer is?</h3>
+        <h2>Does it check who the customer is?</h2>
         <p>No. It warns you on the suggested answer when it couldn’t confirm who is asking. Decide before you send account details.</p>
-        <h3>Can a customer’s message make the AI do something harmful?</h3>
+        <h2>Can a customer’s message make the AI do something harmful?</h2>
         <p>Messages can’t give it new tools, run commands or skip your approval. The worst case is a wrong suggestion, so read each one before approving.</p>
-        <h3>Can I see exactly what runs in my GitHub?</h3>
+        <h2>Can I see exactly what runs in my GitHub?</h2>
         <p>Yes. The code is open source, and your helper file is fixed to one exact version of it.</p>
       </>
     ),
@@ -1468,33 +1472,6 @@ PORT=8080
         </ul>
         <p>
           <code>--help</code> lists everything.
-        </p>
-      </>
-    ),
-  },
-  {
-    slug: "terms",
-    title: "Terms and acceptable use (draft)",
-    summary: "Draft: requires legal review.",
-    body: (
-      <>
-        <p className="rounded-md bg-amber-50 px-3 py-2 font-medium text-amber-900">Draft: requires legal review. Not in effect.</p>
-        <h2>Service</h2>
-        <p>{N} receives your support messages, triages them, starts jobs in your GitHub Actions, and shows the results for your team to approve. You are responsible for replies you approve and pull requests you merge.</p>
-        <h2>Your responsibilities</h2>
-        <ul>
-          <li>Use a read-only database user and keep your secrets in GitHub secrets.</li>
-          <li>Have the right to process your end users&apos; messages and data with {N} and Anthropic.</li>
-          <li>Review every reply before approving and every pull request before merging.</li>
-        </ul>
-        <h2>Acceptable use</h2>
-        <ul>
-          <li>No use to send spam, harass people, or process data you are not allowed to process.</li>
-          <li>No attempts to access other workspaces, bypass limits, or attack the service.</li>
-        </ul>
-        <h2>Data</h2>
-        <p>
-          We store what is described in <Link href="/docs/security">Security and data</Link> and delete it when the owner deletes the workspace. AI usage in your runner is governed by your own agreement with Anthropic.
         </p>
       </>
     ),

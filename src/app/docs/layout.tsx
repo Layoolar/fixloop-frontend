@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SiteFooter } from "@/components/site";
 import { DOC_SECTIONS } from "@/content/docs";
+import { sans } from "@/lib/fonts";
 import { PRODUCT } from "@/lib/product";
 
 function DocLinks() {
@@ -30,8 +32,11 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-6 py-3 text-sm">
-          <Link href="/docs" className="font-semibold">
-            {PRODUCT.name} docs
+          <Link href="/" className="font-semibold">
+            {PRODUCT.name}
+          </Link>
+          <Link href="/docs" className="text-zinc-600 hover:text-zinc-900">
+            Docs
           </Link>
           <Link href="/overview" className="ml-auto text-zinc-500 hover:text-zinc-900">
             Open the app →
@@ -51,6 +56,9 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           </details>
           {children}
         </main>
+      </div>
+      <div className={`${sans.className} text-lg leading-[1.55] text-[#0f2e24]`}>
+        <SiteFooter />
       </div>
     </div>
   );

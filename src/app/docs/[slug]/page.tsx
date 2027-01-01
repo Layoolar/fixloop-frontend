@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { DOCS, DRAFT_DOCS } from "@/content/docs";
 import { JsonLd } from "@/components/JsonLd";
 import { PRODUCT } from "@/lib/product";
-import { absolute, pageMetadata } from "@/lib/seo";
+import { breadcrumbSchema } from "@/components/site";
+import { absolute, ORG_ID, pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return DOCS.map((d) => ({ slug: d.slug }));
@@ -14,8 +15,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const doc = DOCS.find((d) => d.slug === slug);
   if (!doc) return { title: `${PRODUCT.name} docs` };
   return pageMetadata({
-    title: `${doc.title} · ${PRODUCT.name} docs`,
-    description: `${doc.summary} From the docs for ${PRODUCT.name}, the AI support agent that runs in your GitHub.`,
+    title: `${doc.title} | ${PRODUCT.name} docs`,
+    description: `${doc.summary} From the ${PRODUCT.name} docs: the AI support agent for WhatsApp, Telegram and Slack.`,
     path: `/docs/${doc.slug}`,
     index: !DRAFT_DOCS.includes(doc.slug),
   });
@@ -41,10 +42,20 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
     <article className="flex flex-col gap-4">
       <JsonLd
         data={{
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: `${PRODUCT.name} docs`, item: absolute("/docs") },
-            { "@type": "ListItem", position: 2, name: doc.title, item: absolute(`/docs/${doc.slug}`) },
+          "@graph": [
+            breadcrumbSchema([
+              { name: "Docs", path: "/docs" },
+              { name: doc.title, path: `/docs/${doc.slug}` },
+            ]),
+            {
+              "@type": "TechArticle",
+              headline: doc.title,
+              description: doc.summary,
+              url: absolute(`/docs/${doc.slug}`),
+              inLanguage: "en",
+              publisher: { "@id": ORG_ID },
+              about: { "@type": "SoftwareApplication", name: PRODUCT.name },
+            },
           ],
         }}
       />

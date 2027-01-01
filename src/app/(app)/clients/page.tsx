@@ -50,7 +50,7 @@ export default function ClientsPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">Clients</h1>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Clients</h1>
         <p className="mt-1 text-sm text-zinc-600">
           Link each client&apos;s group chat to the client. Everyone in that group then counts as their staff, and investigations only look at that client&apos;s data.
         </p>
@@ -62,7 +62,7 @@ export default function ClientsPage() {
         {chats.data.conversations.length === 0 ? (
           <Empty title="No group chats yet">Add your bot to a client&apos;s Telegram group and make it an admin, so it can read messages. The group shows up here after the first message.</Empty>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-100">
+          <ul className="flex flex-col divide-y divide-line">
             {chats.data.conversations.map((c) => (
               <li key={c.id} className="grid items-center gap-2 py-3 sm:grid-cols-2">
                 <div>
@@ -81,7 +81,7 @@ export default function ClientsPage() {
       <Card title="Clients">
         <div className="flex flex-col gap-3">
           {clientList.length > 0 && (
-            <ul className="flex flex-col divide-y divide-zinc-100 text-sm">
+            <ul className="flex flex-col divide-y divide-line text-sm">
               {clientList.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 py-2">
                   <div>

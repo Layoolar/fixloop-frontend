@@ -48,7 +48,7 @@ export default function JobsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Jobs</h1>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Jobs</h1>
         <div className="flex gap-2 text-sm">
           <select className="rounded-md border border-zinc-300 bg-white px-2 py-1" value={type} onChange={(e) => setType(e.target.value)}>
             {TYPES.map((t) => (
@@ -73,7 +73,7 @@ export default function JobsPage() {
       ) : data.tasks.length === 0 ? (
         <Empty title="No jobs yet">Investigations, fixes and connection tests show up here when they start.</Empty>
       ) : (
-        <ul className="flex flex-col divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white">
+        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-white shadow-card">
           {data.tasks.map((t) => (
             <li key={t.id} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -87,7 +87,7 @@ export default function JobsPage() {
                     </Link>
                   )}
                   {t.pr && (
-                    <a href={t.pr.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">
+                    <a href={t.pr.url} target="_blank" rel="noreferrer" className="text-brand hover:underline">
                       PR #{t.pr.number} ({t.pr.status}) ↗
                     </a>
                   )}
@@ -95,7 +95,7 @@ export default function JobsPage() {
                 <div className="flex items-center gap-2 text-xs text-zinc-500">
                   <span>{timeAgo(t.createdAt)}</span>
                   {t.runUrl && (
-                    <a href={t.runUrl} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">
+                    <a href={t.runUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">
                       run ↗
                     </a>
                   )}
@@ -133,7 +133,7 @@ function JobEvents({ id, live }: { id: string; live: boolean }) {
     <ol className="flex flex-col gap-1 rounded bg-zinc-50 p-2 font-mono text-xs text-zinc-700">
       {data.events.map((e, i) => (
         <li key={i} className="flex gap-2">
-          <span className="shrink-0 text-zinc-400">{new Date(e.createdAt).toLocaleTimeString()}</span>
+          <span className="shrink-0 text-zinc-500">{new Date(e.createdAt).toLocaleTimeString()}</span>
           <span className="shrink-0 text-zinc-500">{e.type}</span>
           <span className="whitespace-pre-wrap break-words">{e.message}</span>
         </li>

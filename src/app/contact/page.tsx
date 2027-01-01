@@ -50,7 +50,7 @@ export default function ContactPage() {
           Email us
         </a>
         {booking && (
-          <a href={booking} target="_blank" rel="noopener" className={`inline-block rounded-lg bg-[#edf4f0] px-6 py-3.5 font-semibold hover:bg-[#ddf0e6]`}>
+          <a href={booking} target="_blank" rel="noopener" className={`inline-block rounded-lg border border-line bg-white px-6 py-3.5 font-semibold shadow-card hover:bg-zinc-50`}>
             Book a 15-minute setup call
           </a>
         )}

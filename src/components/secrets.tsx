@@ -164,7 +164,7 @@ export function ClaudeChoice({ repo, trial }: { repo: { id: string; fullName: st
   const has = saved.includes("ANTHROPIC_API_KEY") || saved.includes("CLAUDE_CODE_OAUTH_TOKEN") || !!trial?.active;
 
   const option = (value: Choice, title: string, text: string) => (
-    <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${choice === value ? "border-zinc-900 bg-zinc-50" : "border-zinc-200"}`}>
+    <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${choice === value ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-line"}`}>
       <input type="radio" name="claude" className="mt-1" checked={choice === value} onChange={() => setChoice(value)} />
       <span>
         <span className="block font-medium">{title}</span>
@@ -185,7 +185,7 @@ export function ClaudeChoice({ repo, trial }: { repo: { id: string; fullName: st
       </div>
 
       {choice === "trial" && trial && (
-        <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3 text-sm">
+        <div className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
           {trial.active ? (
             <p className="text-emerald-800">✓ Trial Claude is on for {repo.fullName}. Add your own key before the trial ends to keep going.</p>
           ) : (
@@ -217,7 +217,7 @@ export function ClaudeChoice({ repo, trial }: { repo: { id: string; fullName: st
       )}
 
       {choice === "own_key" && (
-        <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
           <p className="text-sm text-zinc-700">
             <a href={ANTHROPIC_KEYS_URL} target="_blank" rel="noreferrer" className="font-medium underline">
               Open Anthropic&apos;s key page ↗
@@ -229,7 +229,7 @@ export function ClaudeChoice({ repo, trial }: { repo: { id: string; fullName: st
       )}
 
       {choice === "subscription" && (
-        <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
           <p className="text-sm text-zinc-700">
             On a computer with Claude Code, run <code className="rounded bg-zinc-100 px-1">claude setup-token</code> <CopyButton text="claude setup-token" />, sign in, and paste the token it prints.
           </p>

@@ -35,7 +35,7 @@ function CliApprove() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 pt-8">
-      <Card title="Sign in the Fixloop CLI">
+      <Card title="Sign in the Chattaloop CLI">
         {state === "done" ? (
           <p className="text-sm text-emerald-800">Done. Go back to your terminal; it continues by itself. You can close this tab.</p>
         ) : (

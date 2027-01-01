@@ -45,7 +45,7 @@ export default function ProgressPage({ params }: { params: Promise<{ token: stri
             {p.steps
               .filter((s) => s.level === level)
               .map((s) => (
-                <li key={s.key} className={`rounded-lg border p-3 ${s.state === "done" ? "border-emerald-200 bg-emerald-50" : s.state === "action_needed" ? "border-amber-200 bg-amber-50" : "border-zinc-200 bg-white"}`}>
+                <li key={s.key} className={`rounded-lg border p-3 ${s.state === "done" ? "border-emerald-200 bg-emerald-50" : s.state === "action_needed" ? "border-amber-200 bg-amber-50" : "border-line bg-white"}`}>
                   <p className="font-medium">
                     {s.state === "done" ? "✓ " : s.state === "action_needed" ? "! " : "○ "}
                     {TITLES[s.key] ?? s.key}

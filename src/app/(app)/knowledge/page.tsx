@@ -38,7 +38,7 @@ export default function KnowledgePage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">Knowledge</h1>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Knowledge</h1>
         <p className="mt-1 text-sm text-zinc-600">
           Investigations read this before answering. Runbooks in your own repo work too: put them in <code className="rounded bg-zinc-100 px-1">docs/runbooks</code>,{" "}
           <code className="rounded bg-zinc-100 px-1">runbooks</code> or <code className="rounded bg-zinc-100 px-1">.fixloop/knowledge</code>, or list folders under{" "}
@@ -86,7 +86,7 @@ export default function KnowledgePage() {
         {edits.data.edits.length === 0 ? (
           <Empty title="No edited drafts yet">When your team changes a draft before sending it, the next drafts for that client follow the same style.</Empty>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-100 text-sm">
+          <ul className="flex flex-col divide-y divide-line text-sm">
             {edits.data.edits.map((e) => (
               <li key={e.id} className="grid gap-2 py-3 sm:grid-cols-2">
                 <div>
@@ -96,7 +96,7 @@ export default function KnowledgePage() {
                 <div>
                   <p className="text-xs font-medium text-zinc-500">
                     Your team sent ·{" "}
-                    <Link className="text-blue-700 hover:underline" href={`/issues/${e.issueId}`}>
+                    <Link className="text-brand hover:underline" href={`/issues/${e.issueId}`}>
                       {timeAgo(e.sentAt)}
                     </Link>
                   </p>
@@ -161,9 +161,9 @@ function ArticleRow({ article, onSave, onDelete }: { article: KnowledgeArticle; 
       <div>
         <p className="font-medium">{article.title}</p>
         <p className="line-clamp-2 text-xs text-zinc-500">{article.body}</p>
-        {article.tags.length > 0 && <p className="mt-0.5 text-xs text-zinc-400">{article.tags.join(" · ")}</p>}
+        {article.tags.length > 0 && <p className="mt-0.5 text-xs text-zinc-500">{article.tags.join(" · ")}</p>}
         {article.source && article.source !== "manual" && (
-          <p className="mt-0.5 truncate text-xs text-zinc-400">
+          <p className="mt-0.5 truncate text-xs text-zinc-500">
             {article.source === "website" ? "From your website" : article.source === "file" ? "From a file" : "Typed question"}
             {article.sourceRef ? `: ${article.sourceRef}` : ""}
           </p>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CtaBand, darkButton, Faq, faqSchema, focus, h2, lightButton, PublicPage, SOLUTIONS, textLink, wrap } from "@/components/site";
-import { mono } from "@/lib/fonts";
+import { LogoMark } from "@/components/Logo";
+import { IconBranch, IconCheck, IconCode, IconMessage, IconShield, IconSpark } from "@/components/icons";
 import { PRODUCT } from "@/lib/product";
 import { absolute, ORG_ID, pageMetadata, SITE_URL } from "@/lib/seo";
 
@@ -66,11 +67,14 @@ const schema = [
 
 function DataCard({ title, items, dark = false }: { title: string; items: string[]; dark?: boolean }) {
   return (
-    <div className={`rounded-[14px] p-7 sm:p-9 ${dark ? "bg-[#1e4a3b]" : "bg-white text-[#0f2e24]"}`}>
+    <div className={`rounded-2xl p-7 sm:p-9 ${dark ? "border border-white/10 bg-ink-2" : "bg-white text-ink"}`}>
       <h3 className="mb-3.5 text-2xl font-semibold">{title}</h3>
       <ul>
         {items.map((item) => (
-          <li key={item} className={`border-t py-3 ${dark ? "border-[#3b6b59]" : "border-[#cfe0d7]"}`}>
+          <li key={item} className={`flex gap-3 border-t py-3 ${dark ? "border-white/10 text-zinc-200" : "border-line"}`}>
+            <span aria-hidden="true" className={dark ? "text-[#ffb59c]" : "text-brand"}>
+              {dark ? "→" : "✕"}
+            </span>
             {item}
           </li>
         ))}
@@ -79,46 +83,100 @@ function DataCard({ title, items, dark = false }: { title: string; items: string
   );
 }
 
-function ExampleIssue() {
+const INBOX = [
+  { name: "Tolu A.", text: "Payout stuck as pending", ch: "WhatsApp", active: true, waiting: true },
+  { name: "Brightway Ltd", text: "Can we add a second admin?", ch: "Slack", waiting: true },
+  { name: "Chidi O.", text: "How do I change my email?", ch: "Telegram" },
+  { name: "Mara K.", text: "Invoice for March", ch: "Zendesk" },
+];
+
+/** The hero picture: the app with one issue open. A picture, so nothing in it is a real control. */
+function ProductWindow() {
   return (
-    <figure className="flex min-w-0 flex-col gap-4 rounded-2xl bg-white p-5 text-base leading-snug sm:p-6">
-      <figcaption className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-[15px]">
-        <span className="font-semibold">Payout stuck as pending</span>
-        <span className="text-[#4a655a]">Example issue, from WhatsApp</span>
+    <figure className="relative min-w-0">
+      <figcaption className="sr-only">
+        Example: a customer asks on WhatsApp why their payout is pending. {N} reads the code and the database, finds the cause and drafts a reply for a person to approve.
       </figcaption>
-      <p className="max-w-[88%] self-start rounded-xl rounded-bl-[3px] bg-[#edf4f0] px-4 py-3">
-        Hi, my payout has shown “pending” since this morning. Is something wrong?
-      </p>
-      <div className={`${mono.className} rounded-[10px] bg-[#0f2e24] px-4 py-4 text-sm leading-relaxed text-[#ddf0e6] wrap-anywhere`}>
-        <p>read src/payouts/webhook.ts</p>
-        <p>query payouts, 1 row, read-only</p>
-        <p className="text-[#ffb48a]">cause: retry skips “processing” payouts</p>
-      </div>
-      <div className="flex flex-col gap-3.5 rounded-xl border-2 border-[#ff8a4c] p-4">
-        <p className="font-semibold">Draft reply, waiting for you</p>
-        <p>Your money is safe. The payout went through at the bank, but our status didn&apos;t update. We&apos;re correcting it now.</p>
-        {/* A picture of the app, so these are not real buttons. */}
-        <div className="flex flex-wrap gap-2.5 font-semibold" aria-hidden="true">
-          <span className="rounded-lg bg-[#ff8a4c] px-4 py-2.5">Approve &amp; send</span>
-          <span className="rounded-lg bg-[#edf4f0] px-4 py-2.5">Create fix</span>
+      <div aria-hidden="true" className="absolute -inset-6 -z-10 rounded-[36px] bg-[radial-gradient(closest-side,rgb(18_64_224/0.18),transparent)]" />
+      <div aria-hidden="true" className="overflow-hidden rounded-2xl border border-[#d9dcea] bg-white text-left text-ink shadow-window">
+        <div className="flex items-center gap-2 border-b border-line bg-[#f7f7f9] px-4 py-2.5">
+          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
+          <span className="size-2.5 rounded-full bg-[#febc2e]" />
+          <span className="size-2.5 rounded-full bg-[#28c840]" />
+          <span className="mx-auto rounded-md bg-white px-3 py-0.5 text-xs text-zinc-500 ring-1 ring-line">app.chattaloop.com/inbox</span>
+        </div>
+        <div className="grid grid-cols-[52px_minmax(0,1fr)] md:grid-cols-[52px_210px_minmax(0,1fr)]">
+          <div className="flex flex-col items-center gap-3 border-r border-line bg-[#f1f1f3] py-3.5">
+            <LogoMark size={26} />
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className={`size-7 rounded-lg ${i === 1 ? "bg-white shadow-card ring-1 ring-line" : "bg-zinc-200/70"}`} />
+            ))}
+          </div>
+          <div className="hidden border-r border-line md:block">
+            <p className="px-3.5 pt-3.5 pb-2 font-display text-sm font-semibold">Inbox</p>
+            <ul>
+              {INBOX.map((m) => (
+                <li key={m.name} className={`relative border-t border-line px-3.5 py-2.5 ${m.active ? "bg-brand-soft" : ""}`}>
+                  {m.waiting && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent" />}
+                  <p className="flex justify-between text-[13px] font-semibold">
+                    {m.name} <span className="font-normal text-zinc-500">{m.ch}</span>
+                  </p>
+                  <p className="truncate text-[13px] text-zinc-600">{m.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-display text-[15px] font-semibold">Payout stuck as pending</p>
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-[#b93a12] ring-1 ring-[#ffd3c2]">Waiting for you</span>
+            </div>
+            <p className="max-w-[85%] self-start rounded-2xl rounded-bl-md bg-zinc-100 px-3.5 py-2.5 text-[14px] leading-snug">
+              Hi, my payout has shown “pending” since this morning. Is something wrong?
+            </p>
+            <div className="rounded-xl bg-ink px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300 wrap-anywhere">
+              <p>
+                <span className="text-zinc-500">›</span> read src/payouts/webhook.ts
+              </p>
+              <p>
+                <span className="text-zinc-500">›</span> query payouts · 1 row · read-only
+              </p>
+              <p className="text-[#ffb59c]">
+                <span className="text-zinc-500">›</span> cause: retry skips “processing” payouts
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#ffc9b5] p-3.5 ring-4 ring-accent/10">
+              <p className="text-xs font-semibold text-[#b93a12]">Suggested answer</p>
+              <p className="mt-1 text-[14px] leading-snug">Your money is safe. The payout went through at the bank, but our status didn&apos;t update. We&apos;re correcting it now.</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
+                <span className="rounded-lg bg-brand px-3 py-1.5 text-white">Approve &amp; send</span>
+                <span className="rounded-lg bg-zinc-100 px-3 py-1.5">Create fix</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </figure>
   );
 }
 
+const FLOW_ICONS = [IconMessage, IconCode, IconSpark, IconCheck];
+
 export default function LandingPage() {
   const hero = (
-    <div className={`${wrap} grid items-center gap-x-16 gap-y-12 pt-10 pb-20 lg:grid-cols-2 lg:pt-18 lg:pb-24`}>
+    <div className={`${wrap} grid items-center gap-x-14 gap-y-14 pt-10 pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:pt-16 lg:pb-24`}>
       <div>
-        <h1 className="text-balance text-[clamp(2.375rem,4.6vw,3.875rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
+        <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-line bg-white/80 px-3 py-1 text-sm font-medium text-brand">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" /> Free during early access
+        </p>
+        <h1 className="text-balance text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
           AI support that answers your customers and finds what broke
         </h1>
-        <p className="mt-6 max-w-[520px] text-xl leading-normal">
+        <p className="mt-6 max-w-[540px] text-xl leading-normal text-zinc-600">
           {N} answers customers on WhatsApp, Telegram and Slack from your website and files. Connect your app&apos;s code and it also finds the cause of account and bug
           issues, and opens a fix. A person approves every reply.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3.5">
+        <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/signup" className={darkButton}>
             Sign up free
           </Link>
@@ -126,54 +184,65 @@ export default function LandingPage() {
             See how it works
           </Link>
         </div>
-        <p className="mt-4 text-base text-[#2f4d41]">Free during early access. No card needed.</p>
+        <p className="mt-4 text-[15px] text-zinc-500">No card needed. Set up in about 5 minutes.</p>
       </div>
-      <ExampleIssue />
+      <ProductWindow />
     </div>
   );
 
   return (
     <PublicPage hero={hero} schema={schema}>
-      <section aria-labelledby="channels" className={`${wrap} flex flex-col gap-3 pt-16`}>
-        <h2 id="channels" className="text-xl font-medium">
+      <section aria-labelledby="channels" className={`${wrap} flex flex-col items-center gap-5 pt-14 text-center`}>
+        <h2 id="channels" className="font-sans text-[15px] font-medium tracking-normal text-zinc-500">
           Works where your customers already write
         </h2>
-        <ul className="flex flex-wrap gap-x-9 gap-y-2 text-[22px] font-semibold">
+        <ul className="flex flex-wrap justify-center gap-2.5">
           {CHANNELS.map((c) => (
-            <li key={c}>{c}</li>
+            <li key={c} className="rounded-full border border-line bg-white px-4 py-2 font-display text-[17px] font-semibold text-zinc-800 shadow-card">
+              {c}
+            </li>
           ))}
         </ul>
       </section>
 
       <section className={`${wrap} grid gap-5 pt-16 md:grid-cols-2`}>
         {LEVELS.map((l, i) => (
-          <div key={l.title} className={`rounded-[14px] p-7 sm:p-9 ${i === 0 ? "bg-[#ddf0e6]" : "bg-[#edf4f0]"}`}>
-            <h2 className="mb-2.5 text-[26px] leading-tight font-semibold">{l.title}</h2>
-            <p>{l.text}</p>
+          <div key={l.title} className={`rounded-2xl p-8 sm:p-10 ${i === 0 ? "bg-brand text-white" : "border border-line bg-white shadow-card"}`}>
+            <span aria-hidden="true" className={`mb-6 grid size-11 place-items-center rounded-xl ${i === 0 ? "bg-white/15 text-white" : "bg-brand-soft text-brand"}`}>
+              {i === 0 ? <IconMessage width={22} height={22} /> : <IconBranch width={22} height={22} />}
+            </span>
+            <h2 className="mb-2.5 text-[28px] leading-tight font-semibold tracking-[-0.02em]">{l.title}</h2>
+            <p className={i === 0 ? "text-white/85" : "text-zinc-600"}>{l.text}</p>
           </div>
         ))}
       </section>
 
-      <section id="how" className={`${wrap} py-20 lg:py-28`}>
-        <h2 className={`${h2} mb-12 max-w-[720px]`}>From a message to an answer, or a fix</h2>
-        <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className={`rounded-[14px] p-7 ${i === STEPS.length - 1 ? "bg-[#ff8a4c]" : "bg-[#edf4f0]"}`}>
-              <h3 className="mb-2.5 text-[22px] leading-tight font-semibold">
-                {i + 1}. {s.title}
-              </h3>
-              <p>{s.text}</p>
-            </li>
-          ))}
+      <section id="how" className={`${wrap} scroll-mt-6 py-20 lg:py-28`}>
+        <h2 className={`${h2} max-w-[720px]`}>From a message to an answer, or a fix</h2>
+        <ol className="relative mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => {
+            const Icon = FLOW_ICONS[i]!;
+            const last = i === STEPS.length - 1;
+            return (
+              <li key={s.title} className={`relative rounded-2xl p-7 ${last ? "bg-ink text-white" : "border border-line bg-white shadow-card"}`}>
+                <span aria-hidden="true" className={`mb-6 grid size-11 place-items-center rounded-xl ${last ? "bg-accent text-white" : "bg-brand-soft text-brand"}`}>
+                  <Icon width={22} height={22} />
+                </span>
+                <h3 className="mb-2.5 text-[21px] leading-tight font-semibold">{s.title}</h3>
+                <p className={last ? "text-zinc-300" : "text-zinc-600"}>{s.text}</p>
+              </li>
+            );
+          })}
         </ol>
       </section>
 
-      <section id="your-data" className="bg-[#0f2e24] text-white">
+      <section id="your-data" className="bg-ink text-white">
         <div className={`${wrap} py-20 lg:py-28`}>
-          <h2 className="max-w-[820px] text-balance text-[clamp(2.125rem,4.6vw,3.625rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
-            Deep answers run in your own GitHub
-          </h2>
-          <p className="mt-5 max-w-[640px] text-xl leading-normal text-[#ddf0e6]">
+          <span aria-hidden="true" className="mb-6 grid size-12 place-items-center rounded-xl bg-white/10 text-[#ffb59c]">
+            <IconShield width={24} height={24} />
+          </span>
+          <h2 className="max-w-[820px] text-balance text-[clamp(2.125rem,4.4vw,3.375rem)] font-semibold leading-[1.05] tracking-[-0.03em]">Deep answers run in your own GitHub</h2>
+          <p className="mt-5 max-w-[640px] text-xl leading-normal text-zinc-300">
             Our GitHub App has no permission to read code. Investigations run on your runner (the temporary machine GitHub starts for a job), and only the result comes
             back to us.
           </p>
@@ -181,10 +250,10 @@ export default function LandingPage() {
             <DataCard title="We never receive" items={NOT_RECEIVED} />
             <DataCard title="We do receive" items={RECEIVED} dark />
           </div>
-          <p className="mt-8 max-w-[760px] text-[#ddf0e6]">
+          <p className="mt-8 max-w-[760px] text-zinc-300">
             During a job, the code and rows it needs go from your runner to Anthropic under your own account. The Action that runs is open source, so you can check
             every step.{" "}
-            <Link href="/security" className={`font-semibold text-white underline underline-offset-4 ${focus}`}>
+            <Link href="/security" className={`font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white ${focus}`}>
               How we keep it safe
             </Link>
           </p>
@@ -196,9 +265,14 @@ export default function LandingPage() {
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SOLUTIONS.map((s) => (
             <li key={s.href}>
-              <Link href={s.href} className={`flex h-full items-center justify-between rounded-[14px] bg-[#edf4f0] p-7 text-[22px] font-semibold hover:bg-[#ddf0e6] ${focus}`}>
+              <Link
+                href={s.href}
+                className={`group flex h-full items-center justify-between rounded-2xl border border-line bg-white p-7 font-display text-[21px] font-semibold shadow-card transition hover:-translate-y-0.5 hover:border-brand-line hover:shadow-lift ${focus}`}
+              >
                 {s.label}
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true" className="text-brand transition group-hover:translate-x-1">
+                  →
+                </span>
               </Link>
             </li>
           ))}
@@ -208,15 +282,15 @@ export default function LandingPage() {
       <section id="pricing" className={`${wrap} grid items-start gap-x-18 gap-y-10 pb-20 md:grid-cols-2 lg:pb-28`}>
         <div>
           <h2 className={h2}>Pricing</h2>
-          <p className="mt-4 max-w-[440px] text-[#2f4d41]">
+          <p className="mt-4 max-w-[440px] text-zinc-600">
             Investigations run in your own GitHub Actions and use Claude on your own Anthropic account, so that usage is billed to you directly, with no markup from us.
           </p>
         </div>
-        <div className="flex flex-col items-start gap-4 rounded-[14px] bg-[#edf4f0] p-7 sm:p-9">
-          <h3 className="text-[22px] font-semibold">Early access</h3>
-          <p className="text-[clamp(2rem,4vw,2.75rem)] leading-tight font-semibold tracking-[-0.03em]">Free</p>
-          <p className="text-[#2f4d41]">Everything in {N}, with a trial of our Claude so you can start without a key.</p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex flex-col items-start gap-4 rounded-2xl border border-line bg-white p-8 shadow-lift sm:p-10">
+          <h3 className="text-[21px] font-semibold">Early access</h3>
+          <p className="font-display text-[clamp(2.5rem,5vw,3.5rem)] leading-none font-semibold tracking-[-0.04em]">Free</p>
+          <p className="text-zinc-600">Everything in {N}, with a trial of our Claude so you can start without a key.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link href="/signup" className={darkButton}>
               Sign up free
             </Link>

@@ -173,7 +173,7 @@ export function DatabaseCard({ repo, supabaseSession }: { repo: Repo; supabaseSe
         <details>
           <summary className="cursor-pointer text-sm font-medium text-zinc-700">The developer way (SQL)</summary>
           <div className="relative mt-2">
-            <pre className="overflow-auto rounded-md bg-zinc-900 p-3 text-xs text-zinc-100">{READ_ONLY_SQL}</pre>
+            <pre className="overflow-auto rounded-md bg-ink p-3 text-xs text-zinc-100">{READ_ONLY_SQL}</pre>
             <CopyButton text={READ_ONLY_SQL} className="absolute right-2 top-2" />
           </div>
           <p className="mt-1 text-xs text-zinc-500">
@@ -203,7 +203,7 @@ export function FixesCard({ repo }: { repo: Repo }) {
         <div aria-hidden className="w-fit rounded-md border border-zinc-300 bg-zinc-50 p-3 font-sans text-[13px] text-zinc-800 shadow-sm">
           <p className="mb-2 font-semibold">Workflow permissions</p>
           <p className="flex items-center gap-2">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-sm bg-blue-600 text-[10px] text-white">✓</span>
+            <span className="inline-flex h-4 w-4 items-center justify-center rounded-sm bg-brand text-xs text-white">✓</span>
             Allow GitHub Actions to create and approve pull requests
           </p>
           <span className="mt-3 inline-block rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white">Save</span>
@@ -244,7 +244,7 @@ export function LogsCard({ repo }: { repo: Repo }) {
           ))}
         </div>
         {LOG_KEYS.filter((k) => k.name === open).map((k) => (
-          <div key={k.name} className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-3">
+          <div key={k.name} className="flex flex-col gap-2 rounded-lg border border-line p-3">
             <p className="text-xs text-zinc-500">Where to get it: {k.where}</p>
             <SaveSecret repo={repo} name={k.name} info={secrets.data} label={k.label} placeholder={k.placeholder} onSaved={secrets.reload} />
           </div>
@@ -255,7 +255,7 @@ export function LogsCard({ repo }: { repo: Repo }) {
             They add which project to search to <code>.fixloop.yml</code> in {repo.fullName}:
           </p>
           <div className="relative mt-1">
-            <pre className="overflow-auto rounded-md bg-zinc-900 p-3 text-xs text-zinc-100">{LOGS_YAML}</pre>
+            <pre className="overflow-auto rounded-md bg-ink p-3 text-xs text-zinc-100">{LOGS_YAML}</pre>
             <CopyButton text={LOGS_YAML} className="absolute right-2 top-2" />
           </div>
         </details>
@@ -267,7 +267,7 @@ export function LogsCard({ repo }: { repo: Repo }) {
 
 export function LinksCard() {
   const item = (href: string, title: string, text: string) => (
-    <Link href={href} className="flex flex-col rounded-md border border-zinc-200 p-3 hover:border-zinc-400">
+    <Link href={href} className="flex flex-col rounded-md border border-line p-3 hover:border-zinc-400">
       <span className="font-medium">{title} →</span>
       <span className="text-sm text-zinc-600">{text}</span>
     </Link>

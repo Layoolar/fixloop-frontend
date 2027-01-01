@@ -42,7 +42,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-xl font-semibold">Settings</h1>
+      <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Settings</h1>
       <ErrorText>{error}</ErrorText>
       {saved && <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</p>}
       {!isOwner && <p className="text-sm text-zinc-500">Only owners and admins can change settings. Your role: {me ? ROLE_LABEL[me.role] : ""}.</p>}
@@ -199,7 +199,7 @@ export default function SettingsPage() {
       <TelegramAccount onError={setError} onChange={ws.reload} />
 
       <Card title={`Members (${members.length})`} className="scroll-mt-4" id="members">
-        <ul className="flex flex-col divide-y divide-zinc-100 text-sm">
+        <ul className="flex flex-col divide-y divide-line text-sm">
           {members.map((m) => (
             <li key={m.id} className="flex items-center justify-between py-2">
               <span>
@@ -291,7 +291,7 @@ function TelegramAccount({ onError, onChange }: { onError: (msg: string) => void
               Open this link in Telegram and press <b>Start</b>:
             </p>
             <div className="flex items-center gap-2">
-              <a href={code.link} target="_blank" rel="noreferrer" className="truncate text-blue-700 underline">
+              <a href={code.link} target="_blank" rel="noreferrer" className="truncate text-brand underline">
                 {code.link}
               </a>
               <CopyButton text={code.link} />
@@ -376,7 +376,7 @@ function Invites({ onError, allowOwner }: { onError: (msg: string) => void; allo
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3 text-sm">
+    <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3 text-sm">
       <div className="flex items-center justify-between">
         <p className="text-zinc-600">Invite a teammate with a one-time link (valid 7 days). They join with the role you pick.</p>
         <span className="flex items-center gap-2">

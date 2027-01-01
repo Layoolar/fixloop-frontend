@@ -8,7 +8,7 @@ import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { FailureBox } from "@/components/integrations";
 import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/components/people";
-import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const ACTIVE = ["created", "dispatched", "running"];
 const SOURCE_LABEL: Record<string, string> = { telegram: "Telegram", slack: "Slack", whatsapp: "WhatsApp", zendesk: "Zendesk", intercom: "Intercom", freshdesk: "Freshdesk", hubspot: "HubSpot" };
@@ -50,21 +50,30 @@ export default function IssuePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href="/inbox" className="text-sm text-zinc-500 hover:text-zinc-900">
-            ← Inbox
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <Link href="/inbox" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-ink">
+            <span aria-hidden="true">←</span> Inbox
           </Link>
-          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
-            {chatName} <Badge value={issue.status} />
-            {conversation.client && <Badge value="unknown" label={conversation.client.name} />}
-            {issue.severity && <Badge value={issue.severity} />}
-            {issue.reporters > 1 && <Badge value="high" label={`${issue.reporters} reporters`} />}
-            {issue.fixedAt && <Badge value="completed" label="fix live" />}
-          </h1>
-          <p className="mt-1 text-sm text-zinc-600">{issue.summary ?? "Not triaged yet"}</p>
+          <div className="mt-2 flex items-center gap-3.5">
+            <Avatar name={chatName} />
+            <div className="min-w-0">
+              <h1 className="truncate text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">{chatName}</h1>
+              <p className="text-sm text-zinc-500">
+                {SOURCE_LABEL[conversation.source] ?? conversation.source}
+                {conversation.client ? ` · ${conversation.client.name}` : ""} · {isGroup ? "group chat" : "private chat"}
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 max-w-[680px] text-[15px] text-zinc-800">{issue.summary ?? "Not sorted yet"}</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <Badge value={issue.status} />
+            {issue.severity && <Badge value={issue.severity} label={`${issue.severity} priority`} dot={false} />}
+            {issue.reporters > 1 && <Badge value="high" label={`${issue.reporters} people reported this`} />}
+            {issue.fixedAt && <Badge value="completed" label="Fix is live" />}
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
             disabled={busy || !can(me, "investigate") || investigation?.state === "running" || investigation?.state === "dispatched"}
@@ -86,25 +95,25 @@ export default function IssuePage() {
       </div>
       <ErrorText>{error}</ErrorText>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="flex flex-col gap-4 lg:col-span-3">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-5">
           <Card title={`${isGroup ? "Group" : "Conversation"} · ${SOURCE_LABEL[conversation.source] ?? conversation.source}${conversation.bot ? ` ${conversation.source === "telegram" ? "@" : ""}${conversation.bot}` : ""}`}>
-            <ol className="flex flex-col gap-2">
+            <ol className="flex flex-col gap-3">
               {conversation.messages.map((m) => (
                 <li key={m.id} className={`flex ${m.direction === "outbound" ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.direction === "outbound" ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-900"}`}>
+                  <div className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-snug ${m.direction === "outbound" ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-zinc-100 text-ink"}`}>
                     {isGroup && m.direction === "inbound" && m.senderName && <p className="mb-0.5 text-xs font-medium text-zinc-600">{m.senderName}</p>}
                     <p className="whitespace-pre-wrap break-words">{m.text}</p>
-                    <p className={`mt-1 text-[11px] ${m.direction === "outbound" ? "text-zinc-400" : "text-zinc-500"}`}>{timeAgo(m.sentAt)}</p>
+                    <p className={`mt-1 text-xs ${m.direction === "outbound" ? "text-white/70" : "text-zinc-500"}`}>{timeAgo(m.sentAt)}</p>
                   </div>
                 </li>
               ))}
             </ol>
           </Card>
-          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive} noteOnly={!!conversation.noteOnly} listenOnly={!!conversation.listenOnly} replyWindowEndsAt={conversation.replyWindowEndsAt ?? null} source={SOURCE_LABEL[conversation.source] ?? conversation.source} endUser={chatName} onChange={load} />
+          <ReplyEditor issueId={issue.id} draft={pendingDraft} botActive={conversation.botActive || conversation.source === "demo"} demo={conversation.source === "demo"} noteOnly={!!conversation.noteOnly} listenOnly={!!conversation.listenOnly} replyWindowEndsAt={conversation.replyWindowEndsAt ?? null} source={SOURCE_LABEL[conversation.source] ?? conversation.source} endUser={chatName} onChange={load} />
         </div>
 
-        <div className="flex flex-col gap-4 lg:col-span-2">
+        <div className="flex flex-col gap-5">
           <ReportersCard issue={issue} onChange={load} />
           <WhoCard data={data} draft={pendingDraft} onChange={load} />
           {investigation && <InvestigationCard task={investigation} onChange={load} />}
@@ -114,11 +123,11 @@ export default function IssuePage() {
           <SystemPicker issueId={issue.id} systemId={issue.systemId ?? null} onChange={load} />
           <TriageCard triage={issue.triage} status={issue.triageStatus} />
           <Card title="Timeline">
-            <ol className="flex flex-col gap-1.5 text-sm">
+            <ol className="flex flex-col gap-2 text-sm">
               {timeline.map((e, i) => (
                 <li key={i} className="flex justify-between gap-2">
-                  <span className="text-zinc-700">{e.action.replace(/\./g, " ").replace(/_/g, " ")}</span>
-                  <span className="shrink-0 text-xs text-zinc-400">
+                  <span className="text-zinc-700 first-letter:uppercase">{e.action.replace(/\./g, " ").replace(/_/g, " ")}</span>
+                  <span className="shrink-0 text-xs text-zinc-500">
                     {e.actorType} · {timeAgo(e.createdAt)}
                   </span>
                 </li>
@@ -238,6 +247,7 @@ function ReplyEditor({
   issueId,
   draft,
   botActive,
+  demo = false,
   noteOnly,
   listenOnly,
   replyWindowEndsAt,
@@ -248,6 +258,7 @@ function ReplyEditor({
   issueId: string;
   draft?: Draft;
   botActive: boolean;
+  demo?: boolean;
   noteOnly: boolean;
   listenOnly: boolean;
   replyWindowEndsAt: string | null;
@@ -309,9 +320,15 @@ function ReplyEditor({
   }
 
   return (
-    <Card title={draft?.kind === "fixed_notice" ? "\"It's fixed\" message" : "Suggested answer"} actions={draft && <Badge value={draft.status} />}>
+    <Card
+      title={draft?.kind === "fixed_notice" ? "\"It's fixed\" message" : draft ? "Suggested answer" : "Your reply"}
+      description={draft?.status === "draft" ? "Check it, edit if you like, then send." : undefined}
+      actions={draft && <Badge value={draft.status} label={draft.status === "draft" ? "Waiting for you" : undefined} />}
+      className={draft?.status === "draft" ? "border-[#ffc9b5] ring-4 ring-accent/10" : ""}
+    >
       <div className="flex flex-col gap-3">
         {draft?.status === "send_failed" && <ErrorText>Sending failed: {draft.sendError}. Fix the problem and try again.</ErrorText>}
+        {demo && <p className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-sm text-ink">Demo conversation: approving marks it as sent, nothing is actually sent.</p>}
         {!botActive && <ErrorText>The {source} connection for this conversation is disconnected. Reconnect it on the Integrations page to send.</ErrorText>}
         {listenOnly && <p className="text-xs text-zinc-500">This WhatsApp line only listens. Copy the reply and send it from your usual channel.</p>}
         {!listenOnly && replyWindowEndsAt && <WindowNote endsAt={replyWindowEndsAt} />}
@@ -575,8 +592,8 @@ function FixResultView({ task }: { task: Task }) {
         <ol className="flex flex-col gap-1">
           {[...task.changeSet.pullRequests].sort((a, b) => a.mergeOrder - b.mergeOrder).map((p) => (
             <li key={p.url} className="flex items-center gap-2">
-              <span className="w-4 text-xs text-zinc-400">{p.mergeOrder}.</span>
-              <a href={p.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
+              <span className="w-4 text-xs text-zinc-500">{p.mergeOrder}.</span>
+              <a href={p.url} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
                 {p.repository} #{p.number} ↗
               </a>
               <Badge value={p.status} />
@@ -585,7 +602,7 @@ function FixResultView({ task }: { task: Task }) {
           <li className="text-xs text-zinc-500">Merge them in this order.</li>
         </ol>
       ) : task.pr && (
-        <a href={task.pr.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 hover:underline">
+        <a href={task.pr.url} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
           #{task.pr.number} · {task.pr.branch}
           {result.pr?.draft ? " (draft)" : ""} ↗
         </a>
@@ -623,9 +640,11 @@ function FixResultView({ task }: { task: Task }) {
 
 function TriageCard({ triage, status }: { triage: Record<string, unknown> | null; status: string }) {
   if (status === "pending") return <Card title="Triage">Triaging…</Card>;
+  // Demo data and hand-made issues have no triage result: nothing to show.
+  if (status === "ok" && !triage) return null;
   if (status !== "ok" || !triage) {
     return (
-      <Card title="Triage" actions={<Badge value="failed" label={status.replace(/_/g, " ")} />}>
+      <Card title="Triage" actions={<Badge value="failed" label="Not sorted" />}>
         <p className="text-sm text-zinc-500">Triage couldn&apos;t classify this issue automatically. Review it yourself.</p>
       </Card>
     );
@@ -700,7 +719,7 @@ function ReportersCard({ issue, onChange }: { issue: IssueDetail["issue"]; onCha
     return (
       <Card title="Same problem as">
         <div className="flex flex-col gap-2 text-sm">
-          <Link href={`/issues/${issue.duplicateOf.id}`} className="font-medium text-blue-700 hover:underline">
+          <Link href={`/issues/${issue.duplicateOf.id}`} className="font-medium text-brand hover:underline">
             {issue.duplicateOf.summary ?? "Open issue"}
           </Link>
           <p className="text-xs text-zinc-500">The investigation and fix happen there. This reporter is told when the fix is live.</p>
@@ -722,10 +741,10 @@ function ReportersCard({ issue, onChange }: { issue: IssueDetail["issue"]; onCha
           <ul className="flex flex-col gap-1">
             {issue.duplicates.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-2">
-                <Link href={`/issues/${d.id}`} className="text-blue-700 hover:underline">
+                <Link href={`/issues/${d.id}`} className="text-brand hover:underline">
                   {d.from ?? "Reporter"}: {d.summary ?? "report"}
                 </Link>
-                <span className="shrink-0 text-xs text-zinc-400">{timeAgo(d.createdAt)}</span>
+                <span className="shrink-0 text-xs text-zinc-500">{timeAgo(d.createdAt)}</span>
               </li>
             ))}
           </ul>
@@ -777,7 +796,7 @@ function TicketCard({ issue, onChange }: { issue: IssueDetail["issue"]; onChange
   return (
     <Card title="Ticket">
       {issue.ticket ? (
-        <a className="text-sm text-blue-700 underline" href={issue.ticket.url} target="_blank" rel="noreferrer">
+        <a className="text-sm text-brand underline" href={issue.ticket.url} target="_blank" rel="noreferrer">
           {issue.ticket.ref}
         </a>
       ) : (

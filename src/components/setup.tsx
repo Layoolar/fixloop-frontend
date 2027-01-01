@@ -25,6 +25,8 @@ export async function openGitHubInstall(setError: (e: string) => void) {
 
 const LABELS: Record<SetupAction, string> = {
   connect_channel: "Choose a channel",
+  add_knowledge: `Teach ${PRODUCT.name}`,
+  test_message: "Send a test question",
   install_github: "Connect GitHub",
   choose_home: "Choose the main app",
   run_test: "Check now",
@@ -51,7 +53,7 @@ export function ActionButton({
   action: SetupAction;
   home: (Repo & { helperFileUrl: string | null }) | undefined;
   accountLogin?: string;
-  onGoToStep: (key: "telegram" | "repositories" | "workflow") => void;
+  onGoToStep: (key: "telegram" | "knowledge" | "try_it" | "repositories" | "workflow") => void;
   onChange: () => void;
   variant?: "primary" | "secondary";
 }) {
@@ -71,6 +73,12 @@ export function ActionButton({
       break;
     case "choose_home":
       el = <Button variant={variant} className={cls} onClick={() => onGoToStep("repositories")}>{label}</Button>;
+      break;
+    case "add_knowledge":
+      el = <Button variant={variant} className={cls} onClick={() => onGoToStep("knowledge")}>{label}</Button>;
+      break;
+    case "test_message":
+      el = <Button variant={variant} className={cls} onClick={() => onGoToStep("try_it")}>{label}</Button>;
       break;
     case "install_github":
     case "reconnect_github":

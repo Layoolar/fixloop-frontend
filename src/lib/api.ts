@@ -123,6 +123,8 @@ export interface FailureHelp {
 /** The one button shown with a setup step or a problem (Easy-Setup-Plan §4.4). */
 export type SetupAction =
   | "connect_channel"
+  | "add_knowledge"
+  | "test_message"
   | "install_github"
   | "choose_home"
   | "run_test"
@@ -137,7 +139,10 @@ export type SetupAction =
   | "send_to_developer";
 
 export interface SetupStep {
-  key: "telegram" | "github" | "repositories" | "workflow" | "connection_test";
+  /** "telegram" is the channel step (any channel counts). */
+  key: "telegram" | "knowledge" | "try_it" | "github" | "repositories" | "workflow" | "connection_test";
+  /** 1 = start answering (no GitHub), 2 = connect your app. */
+  level: 1 | 2;
   state: "done" | "todo" | "action_needed";
   /** Where things stand, in plain words. */
   detail: string;
@@ -154,6 +159,16 @@ export interface SetupStep {
 export interface SetupStatus {
   steps: SetupStep[];
   complete: boolean;
+  /** Level 1 is done: customers can reach them and answers come from Knowledge. */
+  live: boolean;
+}
+
+export interface SiteImport {
+  url: string | null;
+  status: "idle" | "crawling" | "done" | "failed";
+  crawledAt: string | null;
+  pages: number | null;
+  error: string | null;
 }
 
 export interface ActivityEvent {
@@ -256,6 +271,10 @@ export interface Draft {
   kind: "reply" | "fixed_notice";
   /** The team changed what the agent wrote. */
   edited: boolean;
+  /** "investigation" (in GitHub), "quick" (from Knowledge) or null (a person). */
+  origin: "investigation" | "quick" | null;
+  /** For the team only, never sent. */
+  teamNote: string | null;
   body: string;
   status: "draft" | "approved" | "sent" | "discarded" | "send_failed";
   sendError: string | null;
@@ -420,6 +439,10 @@ export interface KnowledgeArticle {
   title: string;
   body: string;
   tags: string[];
+  /** manual | website | file | faq */
+  source?: string;
+  /** The page or file it came from. */
+  sourceRef?: string | null;
   updatedAt: string;
 }
 
@@ -447,8 +470,10 @@ export interface SlackChannel {
 }
 
 export interface Connections {
-  slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; createdAt: string }>;
+  slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; shared: boolean; createdAt: string }>;
   slackManifest: Record<string, unknown>;
+  /** "Add to Slack" with our own Slack app is available on this server. */
+  slackOneClick: boolean;
   slackScopes: string[];
   helpdesks: Array<{
     id: string;
@@ -468,4 +493,23 @@ export interface Connections {
     number: string | null;
     connected: { id: string; listenOnly: boolean; startCode: string; link: string | null; createdAt: string } | null;
   };
+}
+
+/** Sends a file as the raw request body (Knowledge import); the name goes in the query. */
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}${path.includes("?") ? "&" : "?"}name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      headers: { "content-type": file.type || "application/octet-stream" },
+      body: file,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection.", 0, "network");
+  }
+  const data = (await res.json().catch(() => null)) as ({ error?: { code?: string; message?: string } } & Record<string, unknown>) | null;
+  if (!res.ok) throw new ApiError(data?.error?.message ?? (res.status === 413 ? "Files can be up to 10 MB" : `Upload failed (${res.status})`), res.status, data?.error?.code ?? "error", data);
+  return data as T;
 }

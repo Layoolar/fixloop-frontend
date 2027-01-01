@@ -77,8 +77,8 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
       <form onSubmit={submit} className="flex flex-col gap-3">
         {mode === "signup" && !invite && (
           <label className="flex flex-col gap-1 text-sm">
-            Workspace name
-            <input name="workspaceName" required maxLength={100} className={inputClass} placeholder="Acme support" />
+            Company name
+            <input name="workspaceName" required maxLength={100} autoComplete="organization" className={inputClass} placeholder="Acme Ltd" />
           </label>
         )}
         <label className="flex flex-col gap-1 text-sm">

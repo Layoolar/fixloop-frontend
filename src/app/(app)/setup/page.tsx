@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
-import { api, errorMessage, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type WorkspaceInfo } from "@/lib/api";
+import { api, errorMessage, type Connections, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PRODUCT } from "@/lib/product";
 import { CopyButton } from "@/components/CopyButton";
@@ -19,6 +18,7 @@ import {
   ProblemBox,
   SendToDeveloper,
 } from "@/components/setup";
+import { ChannelTiles, KnowledgeImport, LiveScreen, supportLinks, TryIt } from "@/components/level1";
 import { Button, ErrorText, Spinner } from "@/components/ui";
 
 // Setup as a wizard (Easy-Setup-Plan §3, Checklist Phase 21): one step per screen, plain words,
@@ -28,6 +28,8 @@ type Key = SetupStep["key"];
 
 const TITLES: Record<Key, string> = {
   telegram: "Where do your customers message you?",
+  knowledge: `Teach ${PRODUCT.name} about your product`,
+  try_it: "Try it now",
   github: "Connect GitHub",
   repositories: "Your app's code",
   workflow: `Add ${PRODUCT.name}'s helper`,
@@ -36,6 +38,8 @@ const TITLES: Record<Key, string> = {
 
 const SHORT: Record<Key, string> = {
   telegram: "Channel",
+  knowledge: "Teach",
+  try_it: "Try it",
   github: "GitHub",
   repositories: "App code",
   workflow: "Helper",
@@ -50,8 +54,20 @@ const GITHUB_MESSAGES: Record<string, string> = {
   state_invalid: "The link expired. Please try again.",
 };
 
+const SLACK_MESSAGES: Record<string, string> = {
+  connected: "Slack is connected. Invite the bot to a channel with /invite, then messages there reach your inbox.",
+  cancelled: "Slack wasn't connected: the request was cancelled.",
+  not_allowed: "Only an owner or admin can connect Slack.",
+  state_invalid: "The link expired. Please try again.",
+};
+
 function GitHubNotice() {
   const q = useSearchParams();
+  const slack = q.get("slack");
+  if (slack) {
+    const text = SLACK_MESSAGES[slack === "error" ? (q.get("reason") ?? "") : slack] ?? "Connecting Slack didn't work. Please try again.";
+    return <p className={`rounded-md px-3 py-2 text-sm ${slack === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{text}</p>;
+  }
   const gh = q.get("github");
   if (!gh) return null;
   const text = GITHUB_MESSAGES[gh === "error" ? (q.get("reason") ?? "") : gh] ?? (gh === "error" ? "Connecting GitHub didn't work. Please try again." : "");
@@ -66,21 +82,30 @@ export default function SetupPage() {
   const integ = useApi<Integrations>("/integrations");
   const repoQuery = useApi<ReposResponse>("/github/repositories", 10000);
   const ws = useApi<WorkspaceInfo>("/workspace");
+  const conns = useApi<Connections>("/connections", 10000);
   const [picked, setPicked] = useState<Key | null>(null);
+  // The step shown first stays on screen when it finishes, so nobody is pulled away mid-task;
+  // "Next" moves on.
+  const [pinned, setPinned] = useState<Key | null>(null);
   const { reload: r1 } = status;
   const { reload: r2 } = integ;
   const { reload: r3 } = repoQuery;
+  const { reload: r4 } = conns;
   const reload = useCallback(() => {
     r1();
     r2();
     r3();
-  }, [r1, r2, r3]);
+    r4();
+  }, [r1, r2, r3, r4]);
 
   const error = status.error || integ.error || repoQuery.error;
   if (!status.data || !integ.data || !repoQuery.data) return error ? <ErrorText>{error}</ErrorText> : <Spinner />;
   const steps = status.data.steps;
   const firstOpen = steps.find((s) => s.state !== "done")?.key ?? "connection_test";
-  const current = picked ?? firstOpen;
+  if (pinned === null) setPinned(firstOpen);
+  const level2Open = steps.find((s) => s.level === 2 && s.state !== "done")?.key ?? "github";
+  const links = supportLinks(integ.data, conns.data);
+  const current = picked ?? pinned ?? firstOpen;
   const step = steps.find((s) => s.key === current)!;
   const index = steps.findIndex((s) => s.key === current);
   const doneCount = steps.filter((s) => s.state === "done").length;
@@ -89,6 +114,7 @@ export default function SetupPage() {
   const accountLogin = integ.data.github.find((g) => g.status === "active" && g.accountType === "Organization")?.accountLogin;
   const next = () => setPicked(steps[index + 1]?.key ?? null);
   const common = { home, accountLogin, onGoToStep: (k: Key) => setPicked(k), onChange: reload };
+  const showLive = status.data.live && !picked && steps.find((s) => s.key === (pinned ?? firstOpen))?.level !== 1;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
@@ -102,8 +128,10 @@ export default function SetupPage() {
         <div className="h-2 overflow-hidden rounded-full bg-zinc-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
         </div>
-        <nav aria-label="Setup steps" className="flex flex-wrap gap-2">
+        <nav aria-label="Setup steps" className="flex flex-wrap items-center gap-2">
           {steps.map((s, i) => (
+            <span key={s.key} className="contents">
+              {(i === 0 || steps[i - 1]!.level !== s.level) && <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">{s.level === 1 ? "Start answering" : "Connect your app"}</span>}
             <button
               key={s.key}
               type="button"
@@ -113,6 +141,7 @@ export default function SetupPage() {
             >
               {s.state === "done" ? "✓" : s.state === "action_needed" ? "!" : i + 1} {SHORT[s.key]}
             </button>
+            </span>
           ))}
         </nav>
       </div>
@@ -122,19 +151,8 @@ export default function SetupPage() {
       </Suspense>
       <ErrorText>{error}</ErrorText>
 
-      {status.data.complete && !picked ? (
-        <section className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-6">
-          <h2 className="text-lg font-semibold text-emerald-900">You&apos;re all set</h2>
-          <p className="text-emerald-900">New messages from your customers appear in the inbox, with a suggested answer to approve.</p>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/inbox" className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700">
-              Go to the inbox
-            </Link>
-            <Link href="/integrations" className="rounded-md border border-zinc-300 bg-white px-4 py-2 font-medium hover:bg-zinc-100">
-              Add more channels
-            </Link>
-          </div>
-        </section>
+      {showLive ? (
+        <LiveScreen links={links} level2Done={status.data.complete} onConnectApp={() => setPicked(level2Open)} />
       ) : (
         <section className="flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-6">
           <div className="flex flex-col gap-1">
@@ -146,16 +164,16 @@ export default function SetupPage() {
 
           {step.state === "done" ? (
             <p className="rounded-md bg-emerald-50 px-3 py-2 text-emerald-900">✓ {step.detail}</p>
-          ) : step.state === "action_needed" && step.key !== "repositories" ? (
+          ) : step.state === "action_needed" && step.key !== "repositories" && step.key !== "knowledge" ? (
             <ProblemBox title={step.detail} why={step.why}>
               <div className="flex flex-wrap items-start gap-2">
                 {step.action && <ActionButton action={step.action} {...common} />}
-                {step.action !== "send_to_developer" && <SendToDeveloper />}
+                {step.level === 2 && step.action !== "send_to_developer" && <SendToDeveloper />}
               </div>
             </ProblemBox>
           ) : null}
 
-          <StepBody step={step} data={{ integ: integ.data, repos: repoQuery.data, workspaceName: ws.data?.workspace.name ?? "" }} home={home} common={common} reload={reload} />
+          <StepBody step={step} data={{ integ: integ.data, conns: conns.data, links, repos: repoQuery.data, workspaceName: ws.data?.workspace.name ?? "" }} home={home} common={common} reload={reload} />
 
           {step.fix && step.state !== "done" && (
             <Fold label="Show developer details">
@@ -169,10 +187,21 @@ export default function SetupPage() {
             <Button variant="ghost" disabled={index === 0} onClick={() => setPicked(steps[index - 1]?.key ?? null)}>
               ← Back
             </Button>
-            {index < steps.length - 1 && (
-              <Button variant={step.state === "done" ? "primary" : "ghost"} onClick={next}>
-                {step.state === "done" ? "Next →" : "Skip for now →"}
+            {status.data.live && step.level === 1 && steps[index + 1]?.level === 2 ? (
+              <Button
+                onClick={() => {
+                  setPicked(null);
+                  setPinned(level2Open);
+                }}
+              >
+                Finish →
               </Button>
+            ) : (
+              index < steps.length - 1 && (
+                <Button variant={step.state === "done" ? "primary" : "ghost"} onClick={next}>
+                  {step.state === "done" ? "Next →" : "Skip for now →"}
+                </Button>
+              )
             )}
           </div>
         </section>
@@ -191,7 +220,7 @@ function StepBody({
   reload,
 }: {
   step: SetupStep;
-  data: { integ: Integrations; repos: ReposResponse; workspaceName: string };
+  data: { integ: Integrations; conns: Connections | null; links: ReturnType<typeof supportLinks>; repos: ReposResponse; workspaceName: string };
   home: ReposResponse["repositories"][number] | undefined;
   common: Common;
   reload: () => void;
@@ -200,20 +229,28 @@ function StepBody({
     case "telegram":
       return (
         <div className="flex flex-col gap-4">
-          <p className="text-zinc-700">Pick the app your customers already use to contact you. Their messages land in your {PRODUCT.name} inbox.</p>
-          <TelegramPanel integrations={data.integ} onChange={reload} />
-          <p className="text-sm text-zinc-600">
-            Prefer WhatsApp, Slack or your helpdesk?{" "}
-            <Link href="/integrations" className="font-medium text-zinc-900 underline">
-              Connect it here
-            </Link>
-            .
-          </p>
+          <p className="text-zinc-700">Pick the app your customers already use to contact you. Their messages land in your {PRODUCT.name} inbox. You can add more later.</p>
+          <ChannelTiles integ={data.integ} conns={data.conns} onChange={reload} />
           <Fold label="Why we need this">
             <p>{PRODUCT.name} reads the messages customers send there, sorts them and suggests an answer. You approve every answer before it&apos;s sent.</p>
           </Fold>
+          <Fold label="Show developer details">
+            <TelegramPanel integrations={data.integ} onChange={reload} />
+          </Fold>
         </div>
       );
+    case "knowledge":
+      return (
+        <div className="flex flex-col gap-4">
+          <p className="text-zinc-700">Give {PRODUCT.name} your website, a few files or common questions. It uses them to suggest answers.</p>
+          <KnowledgeImport onChange={reload} />
+          <Fold label="Why we need this">
+            <p>Suggested answers come only from what you teach here, so they match your prices, policies and tone. Nothing here is shown to other companies.</p>
+          </Fold>
+        </div>
+      );
+    case "try_it":
+      return <TryIt links={data.links} done={step.state === "done"} />;
     case "github":
       return <GitHubStep step={step} integ={data.integ} reload={reload} />;
     case "repositories":

@@ -11,11 +11,11 @@ export const SUPPORT_EMAIL = "support@chattaloop.com";
 
 export const absolute = (path: string) => new URL(path, SITE_URL).href;
 
-const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: `${PRODUCT.name}: AI support agent that answers customers and finds what broke` };
+const OG_IMAGE = { url: "/og/home", width: 1200, height: 630, alt: `${PRODUCT.name}: AI support agent that answers customers and finds what broke` };
 
 /**
  * Title, description, canonical link and social cards for one page.
- * `og` names a generated social image (src/app/og/[page]/route.tsx); without it the shared og.png is used.
+ * `og` names a generated social image (src/app/og/[page]/route.tsx); without it the home image is used.
  */
 export function pageMetadata({ title, description, path, index = true, og }: { title: string; description: string; path: string; index?: boolean; og?: string }): Metadata {
   const image = og ? { url: `/og/${og}`, width: 1200, height: 630, alt: title } : OG_IMAGE;

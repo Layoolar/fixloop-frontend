@@ -355,6 +355,15 @@ PORT=8080
           <li><b>Your source code</b>: it is read only inside your runner. The GitHub App has no code access.</li>
           <li><b>Your database password and your Claude token or Anthropic key</b>: they stay in your GitHub secrets.</li>
         </ul>
+        <h2>Saving a key from the Setup page</h2>
+        <p>
+          When you paste a key on the Setup page, your browser locks it with your repository&apos;s own lock from GitHub (a libsodium sealed box, the method GitHub documents) before
+          anything is sent. {N} passes the locked value to GitHub and can&apos;t open it: only GitHub can. It is never stored or logged by {N}.
+        </p>
+        <p>
+          One honest caveat: the page code that does the locking comes from {N}. If you&apos;d rather not rely on it, add the secret on GitHub&apos;s own secret page instead; the Setup page
+          links to it. Saving from the page needs the optional <b>Secrets: read and write</b> permission on the GitHub App; without it, everything else still works.
+        </p>
         <h2>How it is enforced</h2>
         <ul>
           <li>Investigate jobs get the database URL but can&apos;t edit files or run commands. Fix jobs can edit files and run your <code>test</code> command but never get the database URL.</li>

@@ -9,17 +9,15 @@ import { CopyButton } from "@/components/CopyButton";
 import { GitHubPanel, RepoRow, TelegramPanel, WorkflowInstructions } from "@/components/integrations";
 import {
   ActionButton,
-  ANTHROPIC_KEYS_URL,
-  CLAUDE_SECRET,
   Fold,
   GitHubInstallGuide,
-  githubSecretUrl,
   openGitHubInstall,
   ProblemBox,
   SendToDeveloper,
 } from "@/components/setup";
 import { useMe } from "@/components/AppShell";
 import { ProgressLink } from "@/components/progress";
+import { ClaudeChoice } from "@/components/secrets";
 import { ChannelTiles, KnowledgeImport, LiveScreen, supportLinks, TryIt } from "@/components/level1";
 import { Button, ErrorText, Spinner } from "@/components/ui";
 
@@ -452,23 +450,8 @@ function HelperStep({ step, home, repos }: { step: SetupStep; home: ReposRespons
         )}
       </div>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-4">
-        <p className="font-medium">2. Add your Claude key</p>
-        <ol className="ml-5 list-decimal text-sm text-zinc-700">
-          <li>
-            <a href={ANTHROPIC_KEYS_URL} target="_blank" rel="noreferrer" className="font-medium underline">
-              Open Anthropic&apos;s key page ↗
-            </a>{" "}
-            and click “Create Key”. Copy the key.
-          </li>
-          <li>
-            <a href={githubSecretUrl(home.fullName)} target="_blank" rel="noreferrer" className="font-medium underline">
-              Open GitHub&apos;s key page ↗
-            </a>
-            . Name: <code className="rounded bg-zinc-100 px-1">{CLAUDE_SECRET}</code> <CopyButton text={CLAUDE_SECRET} />. Paste the key as the value, then click “Add secret”.
-          </li>
-        </ol>
-        <p className="text-xs text-zinc-500">The key goes straight into your GitHub. {PRODUCT.name} never sees it.</p>
+      <div className="rounded-lg border border-zinc-200 p-4">
+        <ClaudeChoice repo={home} />
       </div>
 
       <div className="flex flex-wrap gap-2">

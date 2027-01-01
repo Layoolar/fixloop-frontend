@@ -110,17 +110,45 @@ export interface ChangeSet {
 }
 
 export interface FailureHelp {
+  /** What happened, in one plain sentence. */
   title: string;
+  /** Why, in one plain sentence. */
+  why?: string;
+  action?: SetupAction;
+  /** Developer details. */
   fix: string;
   copy?: string;
 }
 
+/** The one button shown with a setup step or a problem (Easy-Setup-Plan §4.4). */
+export type SetupAction =
+  | "connect_channel"
+  | "install_github"
+  | "choose_home"
+  | "run_test"
+  | "add_helper_file"
+  | "add_claude_key"
+  | "add_database"
+  | "retry"
+  | "open_run"
+  | "open_app_settings"
+  | "open_actions_settings"
+  | "reconnect_github"
+  | "send_to_developer";
+
 export interface SetupStep {
   key: "telegram" | "github" | "repositories" | "workflow" | "connection_test";
   state: "done" | "todo" | "action_needed";
+  /** Where things stand, in plain words. */
   detail: string;
+  /** Why it isn't done, in one plain sentence (problems only). */
+  why?: string;
+  action?: SetupAction;
+  /** Developer details. */
   fix?: string;
   copy?: string;
+  /** Repos to choose between for the main app. */
+  candidates?: string[];
 }
 
 export interface SetupStatus {
@@ -179,7 +207,9 @@ export interface TelegramMeLink {
 }
 
 export interface ReposResponse {
-  repositories: Repo[];
+  repositories: Array<Repo & { helperFileUrl: string | null }>;
+  /** Repos that look equally likely to be the main app (empty when it's clear). */
+  homeCandidates: string[];
   workflowFile: string;
   workflowTemplate: string;
 }
@@ -347,10 +377,14 @@ export interface Repo {
   fullName: string;
   defaultBranch: string;
   description: string | null;
+  /** Who wrote the description: GitHub, the connection test ("runner") or a person. */
+  descriptionSource?: "github" | "runner" | "user" | null;
+  language?: string | null;
   isInvestigationHome: boolean;
   enabled: boolean;
   workflowStatus: "unknown" | "missing" | "present";
   lastCheckedAt: string | null;
+  systemId?: string | null;
 }
 
 export type HubAccess = "none" | "github_app" | "token";

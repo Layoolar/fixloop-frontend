@@ -18,7 +18,7 @@ import {
 } from "@/components/setup";
 import { useMe } from "@/components/AppShell";
 import { ProgressLink } from "@/components/progress";
-import { ClaudeChoice } from "@/components/secrets";
+import { ClaudeStep } from "@/components/secrets";
 import { ChannelTiles, KnowledgeImport, LiveScreen, supportLinks, TryIt } from "@/components/level1";
 import { Button, ErrorText, Spinner } from "@/components/ui";
 
@@ -459,7 +459,7 @@ function HelperStep({ step, home, repos }: { step: SetupStep; home: ReposRespons
       </div>
 
       <div className="rounded-lg border border-zinc-200 p-4">
-        <ClaudeChoice repo={home} />
+        <ClaudeStep repo={home} />
       </div>
 
       <div className="flex flex-wrap gap-2">

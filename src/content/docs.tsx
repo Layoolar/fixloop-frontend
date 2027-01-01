@@ -375,6 +375,13 @@ PORT=8080
           key and saves it to GitHub. Here the new address exists on {N}&apos;s server in memory for that one request; it is never stored or logged. The Supabase sign-in is kept encrypted
           for at most 20 minutes, then deleted. If you&apos;d rather nothing pass through us, use “paste the address once” or the SQL way.
         </p>
+        <h2>Trial Claude</h2>
+        <p>
+          During the trial you can use {N}&apos;s Claude instead of your own key. Then your code and data go to Claude through {N}&apos;s Anthropic account, not yours. {N} saves a
+          pass into your GitHub as <code>FIXLOOP_PROXY_TOKEN</code>. On its own the pass does nothing: each job swaps it, together with GitHub&apos;s proof that the job really runs in
+          your repository, for a key that works for that one job and stops when the job ends. {N} forwards those calls to Claude and keeps only token counts, never prompts or answers.
+          The trial stops after its days or its allowance. Add your own key at any time: it is always used first.
+        </p>
         <h2>How it is enforced</h2>
         <ul>
           <li>Investigate jobs get the database URL but can&apos;t edit files or run commands. Fix jobs can edit files and run your <code>test</code> command but never get the database URL.</li>

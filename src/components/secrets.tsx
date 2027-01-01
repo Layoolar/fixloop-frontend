@@ -111,6 +111,48 @@ export function SaveSecret({
 
 type Choice = "own_key" | "subscription" | "trial";
 
+export interface TrialStatus {
+  offered: boolean;
+  available: boolean;
+  active: boolean;
+  daysLeft: number | null;
+  usedTokens: number;
+  limitTokens: number;
+  ended: "time" | "tokens" | null;
+}
+
+/** The Claude step with the trial option wired to the server (shown only when this server offers it). */
+export function ClaudeStep({ repo }: { repo: { id: string; fullName: string } }) {
+  const trial = useApi<TrialStatus>("/workspace/trial");
+  if (!trial.data) return trial.error ? <ClaudeChoice repo={repo} /> : <p className="text-sm text-zinc-500">Checking…</p>;
+  const t = trial.data;
+  return (
+    <div className="flex flex-col gap-2">
+      {t.ended && (
+        <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+          Your trial has ended{t.ended === "tokens" ? " (its Claude allowance is used up)" : ""}. Add your own Claude key below to keep going.
+        </p>
+      )}
+      <ClaudeChoice
+        repo={repo}
+        trial={
+          t.offered && !t.ended
+            ? {
+                available: true,
+                active: t.active,
+                daysLeft: t.daysLeft,
+                onUse: async () => {
+                  await api("/workspace/trial", { method: "POST", body: { repositoryId: repo.id } });
+                  trial.reload();
+                },
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+}
+
 /** The Claude step: your own API key (default), our Claude for the trial, or your subscription (advanced). */
 export function ClaudeChoice({ repo, trial }: { repo: { id: string; fullName: string }; trial?: { available: boolean; daysLeft: number | null; onUse: () => Promise<void>; active: boolean } }) {
   const secrets = useSecrets(repo.id);

@@ -5,13 +5,24 @@ import { api, can, errorMessage, type Shop } from "@/lib/api";
 import { PRODUCT } from "@/lib/product";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
-import { Badge, Button, ErrorText, Spinner } from "@/components/ui";
+import { Badge, Button, ErrorText, Spinner, timeAgo } from "@/components/ui";
+
+const plural = (n: number, word: string) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+
+/** What was read from the shop, in one line. */
+export function syncText(sync: Shop["sync"]): string {
+  const known = `${plural(sync.products, "product")} and ${plural(sync.pages, "page")}`;
+  if (sync.state === "syncing") return `Reading your shop… ${known} so far`;
+  if (sync.state === "stalled") return `Reading stopped at ${known}. Background jobs (WP-Cron) may be off on your site.`;
+  if (sync.state === "done") return `${known} in Knowledge${sync.at ? `, last full sync ${timeAgo(sync.at)}` : ""}`;
+  return "Products and pages arrive a minute or two after you connect";
+}
 
 /** The connected WooCommerce shop: state, check and disconnect. */
 export function ShopPanel() {
   const me = useMe();
   const editable = can(me, "integrations");
-  const { data, error: loadError, reload } = useApi<{ shop: Shop | null }>("/shops");
+  const { data, error: loadError, reload } = useApi<{ shop: Shop | null }>("/shops", 5000);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,6 +69,14 @@ export function ShopPanel() {
         )}
       </div>
       {shop.status === "error" && <ErrorText>{shop.lastError ?? "We couldn't reach your shop."}</ErrorText>}
+      <div className="flex items-center justify-between gap-2">
+        <span className={shop.sync.state === "stalled" ? "text-amber-800" : "text-zinc-600"}>{syncText(shop.sync)}</span>
+        {editable && (
+          <Button variant="secondary" className="shrink-0" disabled={busy || shop.sync.state === "syncing"} onClick={() => run(() => api("/shops/sync", { method: "POST" }))}>
+            Sync now
+          </Button>
+        )}
+      </div>
       <ErrorText>{error}</ErrorText>
     </div>
   );

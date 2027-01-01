@@ -15,7 +15,7 @@ const splitList = (s: string) =>
 
 /** What investigations learn from: the team's docs, playbooks per issue type, and draft edits. */
 export default function KnowledgePage() {
-  const articles = useApi<{ articles: KnowledgeArticle[] }>("/knowledge/articles");
+  const articles = useApi<{ articles: KnowledgeArticle[]; shopProducts?: number }>("/knowledge/articles");
   const playbooks = useApi<{ playbooks: Playbook[]; categories: string[] }>("/knowledge/playbooks");
   const edits = useApi<{ edits: Array<{ id: string; issueId: string; before: string; after: string; sentAt: string }> }>("/knowledge/edits");
   const [error, setError] = useState("");
@@ -54,6 +54,15 @@ export default function KnowledgePage() {
 
       <Card title={`Articles (${articles.data.articles.length})`}>
         <div className="flex flex-col gap-3">
+          {!!articles.data.shopProducts && (
+            <p className="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
+              Plus {articles.data.shopProducts.toLocaleString("en")} product{articles.data.shopProducts === 1 ? "" : "s"} from{" "}
+              <Link className="text-blue-700 hover:underline" href="/integrations#shop">
+                your shop
+              </Link>
+              , kept up to date by the plugin.
+            </p>
+          )}
           {articles.data.articles.map((a) => (
             <ArticleRow
               key={a.id}
@@ -164,19 +173,21 @@ function ArticleRow({ article, onSave, onDelete }: { article: KnowledgeArticle; 
         {article.tags.length > 0 && <p className="mt-0.5 text-xs text-zinc-400">{article.tags.join(" · ")}</p>}
         {article.source && article.source !== "manual" && (
           <p className="mt-0.5 truncate text-xs text-zinc-400">
-            {article.source === "website" ? "From your website" : article.source === "file" ? "From a file" : "Typed question"}
-            {article.sourceRef ? `: ${article.sourceRef}` : ""}
+            {article.source === "website" ? "From your website" : article.source === "file" ? "From a file" : article.source === "shop" ? "From your shop. Change it in WordPress and it updates here." : "Typed question"}
+            {article.sourceRef && article.source !== "shop" ? `: ${article.sourceRef}` : ""}
           </p>
         )}
       </div>
-      <div className="flex shrink-0 gap-1">
-        <Button variant="ghost" onClick={() => setEditing(true)}>
-          Edit
-        </Button>
-        <Button variant="ghost" onClick={() => window.confirm(`Delete "${article.title}"?`) && void onDelete()}>
-          Delete
-        </Button>
-      </div>
+      {article.source !== "shop" && (
+        <div className="flex shrink-0 gap-1">
+          <Button variant="ghost" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Button variant="ghost" onClick={() => window.confirm(`Delete "${article.title}"?`) && void onDelete()}>
+            Delete
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

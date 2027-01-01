@@ -441,7 +441,7 @@ export interface KnowledgeArticle {
   title: string;
   body: string;
   tags: string[];
-  /** manual | website | file | faq */
+  /** manual | website | file | faq | shop */
   source?: string;
   /** The page or file it came from. */
   sourceRef?: string | null;
@@ -482,6 +482,8 @@ export interface Shop {
   lastOkAt: string | null;
   lastError: string | null;
   pluginVersion: string | null;
+  /** Products and pages read into Knowledge. */
+  sync: { state: "none" | "syncing" | "done" | "stalled"; products: number; pages: number; at: string | null };
   createdAt: string;
 }
 

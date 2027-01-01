@@ -14,9 +14,9 @@ export function Button({
   return <button className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed ${styles} ${className}`} {...props} />;
 }
 
-export function Card({ title, actions, children, className = "" }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, actions, children, className = "", id }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`rounded-lg border border-zinc-200 bg-white ${className}`}>
+    <section id={id} className={`rounded-lg border border-zinc-200 bg-white ${className}`}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3">
           <h2 className="text-sm font-semibold text-zinc-800">{title}</h2>

@@ -29,21 +29,31 @@ export default function IntegrationsPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <h1 className="text-xl font-semibold">Integrations</h1>
       <ErrorText>{error}</ErrorText>
-      <Card title="Telegram">
-        <TelegramPanel integrations={integ.data} onChange={reload} />
-      </Card>
-      <Card title="WhatsApp">
-        <WhatsAppPanel data={conns.data} onChange={reload} />
-      </Card>
-      <Card title="Slack">
-        <SlackPanel data={conns.data} onChange={reload} />
-      </Card>
-      <Card title="Helpdesk">
-        <HelpdeskPanel data={conns.data} onChange={reload} />
-      </Card>
-      <Card title="GitHub">
-        <GitHubPanel integrations={integ.data} onChange={reload} />
-      </Card>
+      <div id="telegram" className="scroll-mt-4">
+        <Card title="Telegram">
+          <TelegramPanel integrations={integ.data} onChange={reload} />
+        </Card>
+      </div>
+      <div id="whatsapp" className="scroll-mt-4">
+        <Card title="WhatsApp">
+          <WhatsAppPanel data={conns.data} onChange={reload} />
+        </Card>
+      </div>
+      <div id="slack" className="scroll-mt-4">
+        <Card title="Slack">
+          <SlackPanel data={conns.data} onChange={reload} />
+        </Card>
+      </div>
+      <div id="helpdesk" className="scroll-mt-4">
+        <Card title="Helpdesk">
+          <HelpdeskPanel data={conns.data} onChange={reload} />
+        </Card>
+      </div>
+      <div id="github" className="scroll-mt-4">
+        <Card title="GitHub">
+          <GitHubPanel integrations={integ.data} onChange={reload} />
+        </Card>
+      </div>
       <Card title={`Repositories (${repos.length})`}>
         {repos.length === 0 ? (
           <Empty title="No repositories yet">
@@ -57,9 +67,11 @@ export default function IntegrationsPage() {
           </div>
         )}
       </Card>
-      <Card title="Issue tracker">
-        <TrackerPanel data={conns.data} repos={repos} onChange={reload} />
-      </Card>
+      <div id="trackers" className="scroll-mt-4">
+        <Card title="Issue tracker">
+          <TrackerPanel data={conns.data} repos={repos} onChange={reload} />
+        </Card>
+      </div>
       <Card title="Workflow file">
         <WorkflowInstructions template={repoQuery.data.workflowTemplate} file={repoQuery.data.workflowFile} />
       </Card>

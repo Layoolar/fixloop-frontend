@@ -309,21 +309,36 @@ function ReplyEditor({
   }
 
   return (
-    <Card title={draft?.kind === "fixed_notice" ? "\"It's fixed\" message" : "Draft reply"} actions={draft && <Badge value={draft.status} />}>
+    <Card title={draft?.kind === "fixed_notice" ? "\"It's fixed\" message" : "Suggested answer"} actions={draft && <Badge value={draft.status} />}>
       <div className="flex flex-col gap-3">
         {draft?.status === "send_failed" && <ErrorText>Sending failed: {draft.sendError}. Fix the problem and try again.</ErrorText>}
         {!botActive && <ErrorText>The {source} connection for this conversation is disconnected. Reconnect it on the Integrations page to send.</ErrorText>}
         {listenOnly && <p className="text-xs text-zinc-500">This WhatsApp line only listens. Copy the reply and send it from your usual channel.</p>}
         {!listenOnly && replyWindowEndsAt && <WindowNote endsAt={replyWindowEndsAt} />}
+        {draft?.teamNote && draft.status !== "sent" && (
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span className="font-medium">Note for your team (not sent):</span> {draft.teamNote}
+            {/account data|connect your app/i.test(draft.teamNote) && (
+              <>
+                {" "}
+                <a href="/setup" className="underline">
+                  Connect your app
+                </a>
+              </>
+            )}
+          </p>
+        )}
         {noteOnly && <p className="text-xs text-zinc-500">This is a {source} ticket: approving adds the findings and this reply as a private note there. Your team sends the reply from {source}.</p>}
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} className={inputClass} disabled={busy || draft?.status === "approved"} />
         <div className="flex items-center justify-between text-xs text-zinc-500">
           <span>
             {draft?.kind === "fixed_notice"
               ? "The fix is live. Sending this tells the reporter and resolves the issue."
-              : draft?.taskId
+              : draft?.taskId || draft?.origin === "investigation"
                 ? "Written by the investigation. Check it before sending."
-                : "Written by you."}
+                : draft?.origin === "quick"
+                  ? "Suggested from your Knowledge. Check it before sending."
+                  : "Written by you."}
           </span>
           <span className={tooLong ? "text-red-600" : ""}>{body.length}/4000</span>
         </div>

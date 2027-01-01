@@ -18,13 +18,13 @@ export const metadata = pageMetadata({ title: `${N}: AI support agent that runs 
 const CHANNELS = ["Slack", "Telegram", "WhatsApp", "Zendesk", "Intercom", "Freshdesk", "HubSpot"];
 
 const STEPS = [
-  { title: "An issue comes in", text: `${N} sorts it: question, bug, feature request or incident.` },
+  { title: "An issue comes in", text: `${N} sorts it and answers common questions from your website and files in seconds.` },
   { title: "It investigates", text: "A job in your GitHub Actions reads your code and queries your database, read-only." },
   { title: "You get a draft", text: "The cause, the evidence and a reply. For a bug, click Create fix to get a pull request." },
   { title: "A person approves", text: `Your team sends the reply and merges the fix. ${N} never merges or deploys.` },
 ];
 
-const NOT_RECEIVED = ["Your source code", "Your database password", "Your Claude key or token", "Database rows, unless you turn sharing on"];
+const NOT_RECEIVED = ["Your source code", "Your database password (Connect Supabase passes it once, never stored)", "Your own Claude key or token", "Database rows, unless you turn sharing on"];
 const RECEIVED = [
   "The support messages",
   "The diagnosis, evidence summary and draft reply",
@@ -38,7 +38,8 @@ const PLAN = { name: "[PLAN NAME]", price: "[YOUR PRICE]", includes: "[WHAT THE 
 const FAQ = [
   { q: "Can it message my customers by itself?", a: "A person approves every answer. You can also turn on a short “we got your message” note." },
   { q: "Can it change my database?", a: "You give it a read-only Postgres user. Jobs that write code never get the database connection." },
-  { q: "What do I need to start?", a: "A GitHub repository you manage, an Anthropic API key, and a channel your customers use. Setup takes about 20 minutes." },
+  { q: "What do I need to start?", a: "Only a channel your customers use. Add your website or files and suggested answers arrive in about 5 minutes. No GitHub and no Claude key needed to start." },
+  { q: "Do I need a developer?", a: "Not to start. To answer questions about orders and accounts, and to fix bugs, connect your app's code: send your developer a link and they finish it in a few minutes." },
 ];
 
 const schema = {

@@ -54,6 +54,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
             <div className="ml-auto flex items-center gap-3 text-sm text-zinc-500">
+              {me?.staff && (
+                <Link href="/internal/funnel" className="hover:text-zinc-900">
+                  Funnel
+                </Link>
+              )}
               <Link href="/docs" className="hover:text-zinc-900">
                 Docs
               </Link>

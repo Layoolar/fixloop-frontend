@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api, errorMessage, type KnowledgeArticle, type Playbook } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { KnowledgeImport } from "@/components/level1";
 import { Badge, Button, Card, Empty, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const splitList = (s: string) =>
@@ -46,6 +47,10 @@ export default function KnowledgePage() {
         </p>
       </div>
       <ErrorText>{error}</ErrorText>
+
+      <Card title="Add from your website or files">
+        <KnowledgeImport onChange={articles.reload} />
+      </Card>
 
       <Card title={`Articles (${articles.data.articles.length})`}>
         <div className="flex flex-col gap-3">
@@ -157,6 +162,12 @@ function ArticleRow({ article, onSave, onDelete }: { article: KnowledgeArticle; 
         <p className="font-medium">{article.title}</p>
         <p className="line-clamp-2 text-xs text-zinc-500">{article.body}</p>
         {article.tags.length > 0 && <p className="mt-0.5 text-xs text-zinc-400">{article.tags.join(" · ")}</p>}
+        {article.source && article.source !== "manual" && (
+          <p className="mt-0.5 truncate text-xs text-zinc-400">
+            {article.source === "website" ? "From your website" : article.source === "file" ? "From a file" : "Typed question"}
+            {article.sourceRef ? `: ${article.sourceRef}` : ""}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 gap-1">
         <Button variant="ghost" onClick={() => setEditing(true)}>

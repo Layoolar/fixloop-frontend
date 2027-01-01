@@ -61,6 +61,8 @@ export interface Me {
   role: Role;
   can: Capability[];
   workspace: { id: string; name: string; autoInvestigate: boolean };
+  /** Staff of the product (the internal setup funnel page). */
+  staff?: boolean;
 }
 
 export interface IssueListItem {
@@ -110,22 +112,65 @@ export interface ChangeSet {
 }
 
 export interface FailureHelp {
+  /** What happened, in one plain sentence. */
   title: string;
+  /** Why, in one plain sentence. */
+  why?: string;
+  action?: SetupAction;
+  /** Developer details. */
   fix: string;
   copy?: string;
 }
 
+/** The one button shown with a setup step or a problem (Easy-Setup-Plan §4.4). */
+export type SetupAction =
+  | "connect_channel"
+  | "add_knowledge"
+  | "test_message"
+  | "install_github"
+  | "choose_home"
+  | "run_test"
+  | "add_helper_file"
+  | "add_claude_key"
+  | "add_database"
+  | "retry"
+  | "open_run"
+  | "open_app_settings"
+  | "open_actions_settings"
+  | "reconnect_github"
+  | "send_to_developer";
+
 export interface SetupStep {
-  key: "telegram" | "github" | "repositories" | "workflow" | "connection_test";
+  /** "telegram" is the channel step (any channel counts). */
+  key: "telegram" | "knowledge" | "try_it" | "github" | "repositories" | "workflow" | "connection_test";
+  /** 1 = start answering (no GitHub), 2 = connect your app. */
+  level: 1 | 2;
   state: "done" | "todo" | "action_needed";
+  /** Where things stand, in plain words. */
   detail: string;
+  /** Why it isn't done, in one plain sentence (problems only). */
+  why?: string;
+  action?: SetupAction;
+  /** Developer details. */
   fix?: string;
   copy?: string;
+  /** Repos to choose between for the main app. */
+  candidates?: string[];
 }
 
 export interface SetupStatus {
   steps: SetupStep[];
   complete: boolean;
+  /** Level 1 is done: customers can reach them and answers come from Knowledge. */
+  live: boolean;
+}
+
+export interface SiteImport {
+  url: string | null;
+  status: "idle" | "crawling" | "done" | "failed";
+  crawledAt: string | null;
+  pages: number | null;
+  error: string | null;
 }
 
 export interface ActivityEvent {
@@ -179,7 +224,9 @@ export interface TelegramMeLink {
 }
 
 export interface ReposResponse {
-  repositories: Repo[];
+  repositories: Array<Repo & { helperFileUrl: string | null }>;
+  /** Repos that look equally likely to be the main app (empty when it's clear). */
+  homeCandidates: string[];
   workflowFile: string;
   workflowTemplate: string;
 }
@@ -226,6 +273,10 @@ export interface Draft {
   kind: "reply" | "fixed_notice";
   /** The team changed what the agent wrote. */
   edited: boolean;
+  /** "investigation" (in GitHub), "quick" (from Knowledge) or null (a person). */
+  origin: "investigation" | "quick" | null;
+  /** For the team only, never sent. */
+  teamNote: string | null;
   body: string;
   status: "draft" | "approved" | "sent" | "discarded" | "send_failed";
   sendError: string | null;
@@ -347,10 +398,14 @@ export interface Repo {
   fullName: string;
   defaultBranch: string;
   description: string | null;
+  /** Who wrote the description: GitHub, the connection test ("runner") or a person. */
+  descriptionSource?: "github" | "runner" | "user" | null;
+  language?: string | null;
   isInvestigationHome: boolean;
   enabled: boolean;
   workflowStatus: "unknown" | "missing" | "present";
   lastCheckedAt: string | null;
+  systemId?: string | null;
 }
 
 export type HubAccess = "none" | "github_app" | "token";
@@ -386,6 +441,10 @@ export interface KnowledgeArticle {
   title: string;
   body: string;
   tags: string[];
+  /** manual | website | file | faq */
+  source?: string;
+  /** The page or file it came from. */
+  sourceRef?: string | null;
   updatedAt: string;
 }
 
@@ -413,8 +472,10 @@ export interface SlackChannel {
 }
 
 export interface Connections {
-  slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; createdAt: string }>;
+  slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; shared: boolean; createdAt: string }>;
   slackManifest: Record<string, unknown>;
+  /** "Add to Slack" with our own Slack app is available on this server. */
+  slackOneClick: boolean;
   slackScopes: string[];
   helpdesks: Array<{
     id: string;
@@ -434,4 +495,23 @@ export interface Connections {
     number: string | null;
     connected: { id: string; listenOnly: boolean; startCode: string; link: string | null; createdAt: string } | null;
   };
+}
+
+/** Sends a file as the raw request body (Knowledge import); the name goes in the query. */
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}${path.includes("?") ? "&" : "?"}name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      headers: { "content-type": file.type || "application/octet-stream" },
+      body: file,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection.", 0, "network");
+  }
+  const data = (await res.json().catch(() => null)) as ({ error?: { code?: string; message?: string } } & Record<string, unknown>) | null;
+  if (!res.ok) throw new ApiError(data?.error?.message ?? (res.status === 413 ? "Files can be up to 10 MB" : `Upload failed (${res.status})`), res.status, data?.error?.code ?? "error", data);
+  return data as T;
 }

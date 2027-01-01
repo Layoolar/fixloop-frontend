@@ -52,35 +52,44 @@ export const DOCS: DocPage[] = [
   {
     slug: "getting-started",
     title: "Getting started",
-    summary: "From sign-up to your first answered ticket, in about 20 minutes.",
+    summary: "Start answering in about 5 minutes; connect your app later.",
     body: (
       <>
-        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), an Anthropic API key (or a Claude subscription token, which needs Anthropic&apos;s approval for a paid product), and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
+        <h2>Level 1: start answering (no code)</h2>
         <ol>
           <li>
-            <b>Sign up</b> and create a workspace. You land on <b>Setup</b>; it shows each step&apos;s live status and what to do next.
+            <b>Sign up.</b> You land on <b>Setup</b>, one step per screen.
           </li>
           <li>
-            <b>Connect Telegram.</b> Create a bot with <b>@BotFather</b> (<code>/newbot</code>), paste its token. For group chats also run <code>/setprivacy</code> → Disable.
+            <b>Pick where customers message you.</b> Telegram or WhatsApp with {N}&apos;s shared bot or number (one click), your own bot, Slack (“Add to Slack”) or a helpdesk.
           </li>
           <li>
-            <b>Install the GitHub App</b> on the repositories {N} may use. It cannot read your code (<Link href="/docs/github-app">why</Link>).
+            <b>Teach {N}.</b> Paste your website address, upload PDF or Word files, or type common questions and answers.
           </li>
           <li>
-            <b>Describe each repo</b> in one line and pick the <b>investigation home</b>: the repo (usually your backend) that will hold the database secret.
+            <b>Try it.</b> Send a test message from your phone (or click <b>See it with demo data</b>). A suggested answer appears in the Inbox; click <b>Approve &amp; send</b>. You&apos;re live: share your support link or QR code.
+          </li>
+        </ol>
+        <h2>Level 2: connect your app (often your developer)</h2>
+        <p>
+          For answers about a customer&apos;s orders and account, and for bug fixes. Click <b>Send to my developer</b> to share a link, or do it yourself:
+        </p>
+        <ol>
+          <li>
+            <b>Connect GitHub:</b> install the {N} GitHub App on your app&apos;s repositories. It cannot read your code (<Link href="/docs/github-app">why</Link>). {N} picks the main app (the one that talks to the database) by itself.
           </li>
           <li>
-            <b>Add the workflow and secrets</b> to each enabled repo (<Link href="/docs/github-actions">guide</Link>), and create a <Link href="/docs/read-only-postgres">read-only database user</Link>.
+            <b>Add the helper:</b> one click opens GitHub with the helper file filled in; commit it. Then give Claude a key: your own Anthropic key (recommended), a Claude subscription, or {N}&apos;s trial Claude.
           </li>
           <li>
-            <b>Click Test connection</b> on the investigation home. It checks the GitHub identity, your Claude credential (one tiny request) and the database.
-          </li>
-          <li>
-            <b>Message your bot.</b> The issue appears in the Inbox, gets triaged, and (if automatic investigations are on) an investigation starts. Check the draft reply and click <b>Approve &amp; send</b>.
+            <b>Check:</b> a connection test runs in your GitHub Actions by itself and shows each part.
           </li>
         </ol>
         <p>
-          For a bug, open the issue and click <b>Create fix</b>: a pull request opens in your repo. {N} never merges it.
+          Then <b>Go deeper</b> (on Setup): connect the database without writing SQL, let fixes open pull requests, and add read-only log keys. For a bug, open the issue and click <b>Create fix</b>: a pull request opens in your repo. {N} never merges it.
+        </p>
+        <p>
+          Prefer the terminal? <code>npx fixloop</code> walks the same steps (<Link href="/docs/github-actions">details</Link>).
         </p>
       </>
     ),
@@ -102,9 +111,12 @@ export const DOCS: DocPage[] = [
           <li>
             <b>Pull requests: read</b>. Show whether a fix PR is open, closed or merged.
           </li>
+          <li>
+            <b>Secrets: read and write</b> (optional). Save a key you paste on the Setup page, already locked in your browser. The app can never read a secret&apos;s value; GitHub doesn&apos;t allow it.
+          </li>
         </ul>
         <p>
-          <b>Not requested:</b> Contents (code), Administration, Secrets, Issues, Members. The app cannot read or change your code, settings or secrets.
+          <b>Not requested:</b> Contents (code), Administration, Issues, Members. The app cannot read or change your code or settings.
         </p>
         <h2>So who reads the code?</h2>
         <p>
@@ -355,6 +367,33 @@ PORT=8080
           <li><b>Your source code</b>: it is read only inside your runner. The GitHub App has no code access.</li>
           <li><b>Your database password and your Claude token or Anthropic key</b>: they stay in your GitHub secrets.</li>
         </ul>
+        <h2>Saving a key from the Setup page</h2>
+        <p>
+          When you paste a key on the Setup page, your browser locks it with your repository&apos;s own lock from GitHub (a libsodium sealed box, the method GitHub documents) before
+          anything is sent. {N} passes the locked value to GitHub and can&apos;t open it: only GitHub can. It is never stored or logged by {N}.
+        </p>
+        <p>
+          One honest caveat: the page code that does the locking comes from {N}. If you&apos;d rather not rely on it, add the secret on GitHub&apos;s own secret page instead; the Setup page
+          links to it. Saving from the page needs the optional <b>Secrets: read and write</b> permission on the GitHub App; without it, everything else still works.
+        </p>
+        <h2>Connecting the database without SQL</h2>
+        <p>
+          <b>Paste the address once:</b> your browser locks the owner address and saves it as <code>FIXLOOP_DB_OWNER_URL</code>. A job in your own GitHub Actions uses it once to create a
+          login that can only read (SELECT), checks it, and locks the new address with your repository&apos;s key before sending it back. {N} saves that locked value as{" "}
+          <code>FIXLOOP_DATABASE_URL</code> and deletes the owner address, whether the job worked or not. {N} never sees either address.
+        </p>
+        <p>
+          <b>Connect Supabase:</b> you sign in to Supabase and pick a project. {N}&apos;s server runs the SQL that creates the read-only login, locks its address with your repository&apos;s
+          key and saves it to GitHub. Here the new address exists on {N}&apos;s server in memory for that one request; it is never stored or logged. The Supabase sign-in is kept encrypted
+          for at most 20 minutes, then deleted. If you&apos;d rather nothing pass through us, use “paste the address once” or the SQL way.
+        </p>
+        <h2>Trial Claude</h2>
+        <p>
+          During the trial you can use {N}&apos;s Claude instead of your own key. Then your code and data go to Claude through {N}&apos;s Anthropic account, not yours. {N} saves a
+          pass into your GitHub as <code>FIXLOOP_PROXY_TOKEN</code>. On its own the pass does nothing: each job swaps it, together with GitHub&apos;s proof that the job really runs in
+          your repository, for a key that works for that one job and stops when the job ends. {N} forwards those calls to Claude and keeps only token counts, never prompts or answers.
+          The trial stops after its days or its allowance. Add your own key at any time: it is always used first.
+        </p>
         <h2>How it is enforced</h2>
         <ul>
           <li>Investigate jobs get the database URL but can&apos;t edit files or run commands. Fix jobs can edit files and run your <code>test</code> command but never get the database URL.</li>

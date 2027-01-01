@@ -4,7 +4,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: `Sign up | ${PRODUCT.name}`,
-  description: `Create a ${PRODUCT.name} workspace, connect a GitHub repo and a support channel, and get your first issue investigated.`,
+  description: `Create a free ${PRODUCT.name} workspace. Connect WhatsApp, Telegram or Slack and get suggested answers from your website in about 5 minutes. Free during early access.`,
+  og: "signup",
   path: "/signup",
 });
 

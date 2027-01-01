@@ -6,6 +6,7 @@ import type { Connections, Integrations, ReposResponse } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { GitHubPanel, RepoRow, TelegramPanel, WorkflowInstructions } from "@/components/integrations";
 import { HelpdeskPanel, SlackPanel, TrackerPanel, WhatsAppPanel } from "@/components/connections";
+import { ShopPanel } from "@/components/shop";
 import { Card, Empty, ErrorText, Spinner } from "@/components/ui";
 
 export default function IntegrationsPage() {
@@ -29,6 +30,11 @@ export default function IntegrationsPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <h1 className="text-xl font-semibold">Integrations</h1>
       <ErrorText>{error}</ErrorText>
+      <div id="shop" className="scroll-mt-4">
+        <Card title="WooCommerce shop">
+          <ShopPanel />
+        </Card>
+      </div>
       <div id="telegram" className="scroll-mt-4">
         <Card title="Telegram">
           <TelegramPanel integrations={integ.data} onChange={reload} />

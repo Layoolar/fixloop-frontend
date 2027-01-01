@@ -471,6 +471,20 @@ export interface SlackChannel {
   client: { id: string; name: string } | null;
 }
 
+/** A WooCommerce shop connected through the WordPress plugin. */
+export interface Shop {
+  id: string;
+  siteUrl: string;
+  name: string | null;
+  status: "active" | "error" | "removed";
+  /** The shop proved it's the one connected. */
+  verified: boolean;
+  lastOkAt: string | null;
+  lastError: string | null;
+  pluginVersion: string | null;
+  createdAt: string;
+}
+
 export interface Connections {
   slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; shared: boolean; createdAt: string }>;
   slackManifest: Record<string, unknown>;

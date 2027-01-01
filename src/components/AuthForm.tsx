@@ -15,6 +15,13 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
   const [busy, setBusy] = useState(false);
   const [inviteInfo, setInviteInfo] = useState<{ workspaceName: string; role?: string; purpose?: string | null } | null>(null);
   const [inviteError, setInviteError] = useState("");
+  const [query, setQuery] = useState("");
+
+  // Switching between log in and sign up keeps where the person was going (e.g. connecting a shop).
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next) void Promise.resolve().then(() => setQuery(`?next=${encodeURIComponent(next)}`));
+  }, []);
 
   useEffect(() => {
     if (!invite) return;
@@ -108,11 +115,11 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
       <p className="text-sm text-zinc-500">
         {mode === "signup" ? (
           <>
-            Already have an account? <Link className="text-zinc-900 underline" href="/login">Log in</Link>
+            Already have an account? <Link className="text-zinc-900 underline" href={`/login${query}`}>Log in</Link>
           </>
         ) : (
           <>
-            New here? <Link className="text-zinc-900 underline" href="/signup">Create a workspace</Link>
+            New here? <Link className="text-zinc-900 underline" href={`/signup${query}`}>Create a workspace</Link>
           </>
         )}
         {" · "}

@@ -192,7 +192,7 @@ export interface Overview {
 
 export interface TelegramBot {
   id: string;
-  /** own: the workspace's bot from BotFather. shared: the Fixloop bot. */
+  /** own: the workspace's bot from BotFather. shared: the Chattaloop bot. */
   kind: "own" | "shared";
   botUsername: string;
   status: string;
@@ -209,7 +209,7 @@ export interface GroupLink {
 
 export interface Integrations {
   telegram: TelegramBot[];
-  /** Set when this server offers the Fixloop bot. */
+  /** Set when this server offers the Chattaloop bot. */
   sharedBot: { username: string } | null;
   github: Array<{ id: string; accountLogin: string; accountType: string; status: string; createdAt: string }>;
   /** Your own Telegram account, linked so you can approve from the team group. */
@@ -490,7 +490,7 @@ export interface Connections {
   }>;
   trackers: Array<{ id: string; kind: "linear" | "jira" | "github"; label: string; settings: Record<string, unknown>; status: string; createdAt: string }>;
   whatsapp: {
-    /** This server has Fixloop's WhatsApp number set up. */
+    /** This server has Chattaloop's WhatsApp number set up. */
     available: boolean;
     number: string | null;
     connected: { id: string; listenOnly: boolean; startCode: string; link: string | null; createdAt: string } | null;

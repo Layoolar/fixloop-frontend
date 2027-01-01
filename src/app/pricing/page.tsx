@@ -53,10 +53,10 @@ export default function PricingPage() {
       hero={<PageHero crumbs={crumbs} title="Free during early access" intro={<p>Everything in {N}, free while we&apos;re in early access. No card needed.</p>} cta={false} />}
     >
       <section className={`${wrap} grid items-start gap-x-18 gap-y-10 py-16 md:grid-cols-2 lg:py-24`}>
-        <div className="flex flex-col items-start gap-4 rounded-[14px] bg-[#edf4f0] p-7 sm:p-9">
+        <div className="flex flex-col items-start gap-4 rounded-2xl border border-line bg-white p-8 shadow-lift sm:p-10">
           <h2 className="text-[26px] font-semibold">Early access</h2>
           <p className="text-[clamp(2.5rem,5vw,3.5rem)] leading-tight font-semibold tracking-[-0.03em]">Free</p>
-          <p className="text-[#2f4d41]">For every team, while {N} is in early access.</p>
+          <p className="text-zinc-600">For every team, while {N} is in early access.</p>
           <Link href="/signup" className={darkButton}>
             Sign up free
           </Link>
@@ -65,7 +65,7 @@ export default function PricingPage() {
           <h2 className="text-[26px] font-semibold">What&apos;s included</h2>
           <ul className="mt-4">
             {INCLUDED.map((i) => (
-              <li key={i} className="border-t border-[#cfe0d7] py-3">
+              <li key={i} className="border-t border-line py-3">
                 {i}
               </li>
             ))}

@@ -28,7 +28,7 @@ export default function SystemsPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">Systems</h1>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Systems</h1>
         <p className="mt-1 text-sm text-zinc-600">
           A system is one product made of several repos and databases, for example a backend, a payments service and a web app. An investigation looks across all of
           them, and a fix can open one pull request in each repo it changes.
@@ -83,7 +83,7 @@ function NewSystem({ repos, onCreated }: { repos: ReposResponse["repositories"];
       } else {
         const body = mode === "workspace" ? { name, codeWorkspace: workspace } : { name, topic: topic.trim().toLowerCase() };
         const { system, unmatched } = await api<{ system: System; unmatched: string[] }>("/systems/import", { method: "POST", body });
-        if (unmatched.length) setNote(`Not connected to Fixloop yet: ${unmatched.join(", ")}. Add them on the Setup page, then tick them here.`);
+        if (unmatched.length) setNote(`Not connected to Chattaloop yet: ${unmatched.join(", ")}. Add them on the Setup page, then tick them here.`);
         onCreated(system.id);
       }
       setName("");
@@ -258,14 +258,14 @@ function SystemCard({
               </select>
             </div>
             <p className="text-xs text-zinc-500">{HUB_HELP[system.hubAccess]}</p>
-            {hub && hub.workflowStatus !== "present" && <p className="text-xs text-amber-700">The hub repo has no Fixloop workflow yet. Use the workflow file below.</p>}
+            {hub && hub.workflowStatus !== "present" && <p className="text-xs text-amber-700">The hub repo has no Chattaloop workflow yet. Use the workflow file below.</p>}
           </section>
 
           <Databases system={system} busy={busy} onSave={(databases) => patch({ databases })} />
           <ServiceMap system={system} busy={busy} onSave={(edges) => patch({ serviceMap: { edges } })} />
           <WorkflowFile systemId={system.id} name={system.name} hubAccess={system.hubAccess} />
 
-          <div className="border-t border-zinc-100 pt-3">
+          <div className="border-t border-line pt-3">
             <Button
               variant="danger"
               disabled={busy}
@@ -300,16 +300,16 @@ function Databases({ system, busy, onSave }: { system: System; busy: boolean; on
       <h3 className="font-medium">Extra databases</h3>
       <p className="text-xs text-zinc-500">
         The main database is the FIXLOOP_DB_URL secret. Each extra one is its own read-only secret in the hub repo, saved with{" "}
-        <code className="rounded bg-zinc-100 px-1">npx fixloop database --name NAME --system &quot;{system.name}&quot;</code>. Fixloop never sees the connection.
+        <code className="rounded bg-zinc-100 px-1">npx fixloop database --name NAME --system &quot;{system.name}&quot;</code>. Chattaloop never sees the connection.
       </p>
       {system.databases.length > 0 && (
-        <ul className="flex flex-col divide-y divide-zinc-100">
+        <ul className="flex flex-col divide-y divide-line">
           {system.databases.map((d) => (
             <li key={d.name} className="flex items-center justify-between gap-2 py-1.5">
               <div>
                 <span className="font-mono text-xs">{d.name}</span>
                 {d.description && <span className="ml-2 text-xs text-zinc-500">{d.description}</span>}
-                <p className="text-[11px] text-zinc-400">secret {d.secret}</p>
+                <p className="text-xs text-zinc-500">secret {d.secret}</p>
               </div>
               <Button variant="ghost" disabled={busy} onClick={() => void onSave(current.filter((c) => c.name !== d.name))}>
                 Remove
@@ -368,7 +368,7 @@ function ServiceMap({ system, busy, onSave }: { system: System; busy: boolean; o
       {edges.map((e, i) => (
         <div key={i} className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr_1fr_auto]">
           <input className={inputClass} list={`svc-${system.id}`} placeholder="from" value={e.from} onChange={(ev) => set(i, { from: ev.target.value })} />
-          <span className="text-zinc-400">calls</span>
+          <span className="text-zinc-500">calls</span>
           <input className={inputClass} list={`svc-${system.id}`} placeholder="to" value={e.to} onChange={(ev) => set(i, { to: ev.target.value })} />
           <input className={inputClass} placeholder="via (optional)" value={e.via ?? ""} onChange={(ev) => set(i, { via: ev.target.value || null })} />
           <Button variant="ghost" onClick={() => setEdges(edges.filter((_, j) => j !== i))}>
@@ -441,7 +441,7 @@ function MapGraph({ edges }: { edges: Edge[] }) {
   const r = Math.min(W, H) / 2 - 36;
   const pos = new Map(nodes.map((n, i) => [n, { x: W / 2 + r * Math.cos((2 * Math.PI * i) / nodes.length - Math.PI / 2), y: H / 2 + r * Math.sin((2 * Math.PI * i) / nodes.length - Math.PI / 2) }]));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded border border-zinc-100 bg-zinc-50" role="img" aria-label="Service map">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded border border-line bg-zinc-50" role="img" aria-label="Service map">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#71717a" />

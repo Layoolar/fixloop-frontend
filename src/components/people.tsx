@@ -53,7 +53,7 @@ export function PersonEditor({ person, clients, onSaved }: { person: Contact; cl
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-zinc-200 p-3 text-sm">
+    <div className="flex flex-col gap-2 rounded-md border border-line p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium">
           {person.name ?? "Unknown"} {person.username && <span className="font-normal text-zinc-500">@{person.username}</span>}

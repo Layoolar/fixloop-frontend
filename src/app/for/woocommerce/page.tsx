@@ -38,7 +38,7 @@ export default function Page() {
         <a href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`} className={darkButton}>
           Join the waitlist
         </a>
-        <p className="mt-4 text-base text-[#2f4d41]">We&apos;ll email you when the plugin is ready.</p>
+        <p className="mt-4 text-[15px] text-zinc-500">We&apos;ll email you when the plugin is ready.</p>
       </section>
       <Related
         links={[

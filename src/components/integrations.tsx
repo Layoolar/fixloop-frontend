@@ -5,7 +5,7 @@ import { api, errorMessage, type Client, type GroupLink, type Integrations, type
 import { CopyButton } from "./CopyButton";
 import { Badge, Button, ErrorText, inputClass } from "./ui";
 
-/** Telegram: use the Fixloop bot (no BotFather) or your own, then connect groups and share the customer link. */
+/** Telegram: use the Chattaloop bot (no BotFather) or your own, then connect groups and share the customer link. */
 export function TelegramPanel({ integrations, onChange }: { integrations: Integrations; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,7 +41,7 @@ export function TelegramPanel({ integrations, onChange }: { integrations: Integr
       {bots.map((t) => (
         <div key={t.id} className="flex items-center justify-between">
           <span>
-            @{t.botUsername} {t.kind === "shared" && <span className="text-zinc-400">(Fixloop bot)</span>}{" "}
+            @{t.botUsername} {t.kind === "shared" && <span className="text-zinc-500">(Chattaloop bot)</span>}{" "}
             <Badge value={t.status === "active" ? "present" : "missing"} label={t.status} />
           </span>
           <Button
@@ -57,7 +57,7 @@ export function TelegramPanel({ integrations, onChange }: { integrations: Integr
       ))}
 
       {active?.startLink && (
-        <div className="flex flex-col gap-1 rounded border border-zinc-200 p-3">
+        <div className="flex flex-col gap-1 rounded border border-line p-3">
           <span className="font-medium">Customer link</span>
           <span className="text-zinc-500">Put this on your site or app. Anyone who opens it can message your support team.</span>
           <div className="flex items-center gap-2">
@@ -83,11 +83,11 @@ export function TelegramPanel({ integrations, onChange }: { integrations: Integr
       {!active && integrations.sharedBot && (
         <div className="flex flex-col gap-2">
           <p className="text-zinc-500">
-            Use <b>@{integrations.sharedBot.username}</b>, the Fixloop bot. Nothing to create: add it to your client groups and share your customer link.
+            Use <b>@{integrations.sharedBot.username}</b>, the Chattaloop bot. Nothing to create: add it to your client groups and share your customer link.
           </p>
           <div>
             <Button disabled={busy} onClick={() => run(() => api("/integrations/telegram/shared", { method: "POST", body: {} }))}>
-              {busy ? "Connecting…" : "Use the Fixloop bot"}
+              {busy ? "Connecting…" : "Use the Chattaloop bot"}
             </Button>
           </div>
           {!showOwn && (
@@ -138,7 +138,7 @@ function GroupLinker({ botId }: { botId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded border border-zinc-200 p-3">
+    <div className="flex flex-col gap-2 rounded border border-line p-3">
       <span className="font-medium">Connect a group</span>
       <div className="flex gap-2">
         <select value={target} onChange={(e) => { setTarget(e.target.value); setLink(null); }} className={inputClass}>
@@ -156,13 +156,13 @@ function GroupLinker({ botId }: { botId: string }) {
       </div>
       {link && (
         <div className="flex flex-col gap-1 text-zinc-600">
-          <a href={link.url} target="_blank" rel="noreferrer" className="font-medium text-blue-700 underline">
+          <a href={link.url} target="_blank" rel="noreferrer" className="font-medium text-brand underline">
             Add the bot to a group
           </a>
           <span>
             Bot already in the group? Post this there: <code>{link.command}</code> <CopyButton text={link.command} />
           </span>
-          <span className="text-xs text-zinc-400">Works once, for 24 hours.</span>
+          <span className="text-xs text-zinc-500">Works once, for 24 hours.</span>
         </div>
       )}
       <ErrorText>{error}</ErrorText>
@@ -192,7 +192,7 @@ export function GitHubPanel({ integrations, onChange }: { integrations: Integrat
       {installs.map((g) => (
         <div key={g.id} className="flex items-center justify-between">
           <span>
-            {g.accountLogin} <span className="text-zinc-400">({g.accountType})</span> <Badge value={g.status === "active" ? "present" : "missing"} label={g.status} />
+            {g.accountLogin} <span className="text-zinc-500">({g.accountType})</span> <Badge value={g.status === "active" ? "present" : "missing"} label={g.status} />
           </span>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => api(`/github/installations/${g.id}/sync`, { method: "POST" }).then(onChange, (err) => setError(errorMessage(err)))}>
@@ -259,7 +259,7 @@ export function RepoRow({ repo, onChange }: { repo: Repo; onChange: () => void }
   const checks = (test?.state === "completed" ? (test.result as { checks?: Array<{ name: string; ok: boolean; detail: string }> } | null)?.checks : null) ?? null;
 
   return (
-    <div className={`rounded-md border p-3 ${repo.enabled ? "border-zinc-200" : "border-zinc-100 opacity-60"}`}>
+    <div className={`rounded-md border p-3 ${repo.enabled ? "border-line" : "border-line opacity-60"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm">
           <span className="font-medium">{repo.fullName}</span>
@@ -335,7 +335,7 @@ export function FailureBox({ task }: { task: Task }) {
           </span>
         )}
         {task.runUrl && (
-          <a className="text-xs text-blue-700 hover:underline" href={task.runUrl} target="_blank" rel="noreferrer">
+          <a className="text-xs text-brand hover:underline" href={task.runUrl} target="_blank" rel="noreferrer">
             Open the run on GitHub ↗
           </a>
         )}
@@ -376,13 +376,13 @@ export function WorkflowInstructions({ template, file }: { template: string; fil
         <li>Click <b>Test connection</b> on the investigation home.</li>
       </ol>
       <div className="relative">
-        <pre className="max-h-80 overflow-auto rounded-md bg-zinc-900 p-3 text-xs text-zinc-100">{template}</pre>
+        <pre className="max-h-80 overflow-auto rounded-md bg-ink p-3 text-xs text-zinc-100">{template}</pre>
         <CopyButton text={template} className="absolute right-2 top-2" />
       </div>
       <details>
         <summary className="cursor-pointer font-medium text-zinc-700">SQL for a read-only Postgres user</summary>
         <div className="relative mt-2">
-          <pre className="overflow-auto rounded-md bg-zinc-900 p-3 text-xs text-zinc-100">{READ_ONLY_SQL}</pre>
+          <pre className="overflow-auto rounded-md bg-ink p-3 text-xs text-zinc-100">{READ_ONLY_SQL}</pre>
           <CopyButton text={READ_ONLY_SQL} className="absolute right-2 top-2" />
         </div>
         <p className="mt-1 text-xs text-zinc-500">Replace the password and the database name. Use SSL. GitHub-hosted runners must be able to reach the database.</p>

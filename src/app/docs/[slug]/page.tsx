@@ -24,13 +24,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 // Typography for the doc bodies, without a plugin.
 const prose =
-  "flex flex-col gap-3 text-sm leading-relaxed text-zinc-700 " +
-  "[&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-zinc-900 " +
-  "[&_h3]:mt-3 [&_h3]:font-semibold [&_h3]:text-zinc-900 " +
+  "flex flex-col gap-4 text-[16px] leading-[1.7] text-zinc-700 " +
+  "[&_h2]:mt-6 [&_h2]:text-[22px] [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:text-ink " +
+  "[&_h3]:mt-3 [&_h3]:text-[17px] [&_h3]:font-semibold [&_h3]:text-ink " +
+  "[&_strong]:text-ink [&_pre]:rounded-xl " +
   "[&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 " +
-  "[&_a]:text-blue-700 [&_a:hover]:underline " +
-  "[&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.8rem] [&_pre_code]:bg-transparent " +
-  "[&_dt]:mt-3 [&_dt]:font-semibold [&_dt]:text-zinc-900 [&_dd]:mt-0.5";
+  "[&_a]:font-medium [&_a]:text-brand [&_a]:underline [&_a]:decoration-brand/30 [&_a]:underline-offset-4 [&_a:hover]:decoration-brand " +
+  "[&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.85em] [&_pre_code]:bg-transparent " +
+  "[&_dt]:mt-3 [&_dt]:font-semibold [&_dt]:text-ink [&_dd]:mt-0.5";
 
 export default async function DocPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -39,7 +40,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
   const doc = DOCS[i]!;
   const next = DOCS[i + 1];
   return (
-    <article className="flex flex-col gap-4">
+    <article className="flex flex-col gap-6">
       <JsonLd
         data={{
           "@graph": [
@@ -60,13 +61,19 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
         }}
       />
       <div>
-        <h1 className="text-2xl font-semibold">{doc.title}</h1>
-        <p className="mt-1 text-sm text-zinc-500">{doc.summary}</p>
+        <p className="mb-3 text-sm font-medium text-brand">
+          <Link href="/docs" className="hover:underline">
+            Docs
+          </Link>
+        </p>
+        <h1 className="text-[clamp(2rem,3.4vw,2.5rem)] leading-[1.08] font-semibold tracking-[-0.03em]">{doc.title}</h1>
+        <p className="mt-3 text-lg text-zinc-600">{doc.summary}</p>
       </div>
       <div className={prose}>{doc.body}</div>
       {next && (
-        <Link href={`/docs/${next.slug}`} className="mt-6 self-end text-sm font-medium text-blue-700 hover:underline">
-          Next: {next.title} →
+        <Link href={`/docs/${next.slug}`} className="group mt-8 flex flex-col items-end self-end rounded-xl border border-line px-5 py-4 text-right shadow-card transition hover:border-brand-line hover:shadow-lift">
+          <span className="text-sm text-zinc-500">Next</span>
+          <span className="font-display text-lg font-semibold text-ink group-hover:text-brand">{next.title} →</span>
         </Link>
       )}
     </article>

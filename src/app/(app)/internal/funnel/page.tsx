@@ -20,7 +20,7 @@ const min = (n: number | null) => (n === null ? "–" : `${n} min`);
 
 function Stat({ label, value, target, good }: { label: string; value: string; target: string; good: boolean | null }) {
   return (
-    <div className="flex flex-col rounded-md border border-zinc-200 p-3">
+    <div className="flex flex-col rounded-md border border-line p-3">
       <span className="text-xs text-zinc-500">{label}</span>
       <span className={`text-2xl font-semibold ${good === null ? "" : good ? "text-emerald-700" : "text-amber-700"}`}>{value}</span>
       <span className="text-xs text-zinc-500">Target {target}</span>
@@ -37,7 +37,7 @@ export default function FunnelPage() {
   return (
     <div className="flex max-w-4xl flex-col gap-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Setup funnel</h1>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Setup funnel</h1>
         <label className="flex items-center gap-2 text-sm">
           Sign-ups in the last
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-md border border-zinc-300 px-2 py-1">
@@ -69,10 +69,10 @@ export default function FunnelPage() {
           </thead>
           <tbody>
             {f.steps.map((s) => (
-              <tr key={s.step} className="border-t border-zinc-100">
+              <tr key={s.step} className="border-t border-line">
                 <td className="py-2">
                   <span className="block">{s.step.replace(/_/g, " ")}</span>
-                  <span className="mt-1 block h-1.5 rounded-full bg-zinc-900" style={{ width: `${(s.started / maxStarted) * 100}%` }} aria-hidden />
+                  <span className="mt-1 block h-1.5 rounded-full bg-brand" style={{ width: `${(s.started / maxStarted) * 100}%` }} aria-hidden />
                 </td>
                 <td>{s.started}</td>
                 <td>{s.finished}</td>

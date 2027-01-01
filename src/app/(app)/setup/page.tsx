@@ -20,7 +20,7 @@ import { useMe } from "@/components/AppShell";
 import { ProgressLink } from "@/components/progress";
 import { ClaudeStep } from "@/components/secrets";
 import { ChannelTiles, KnowledgeImport, LiveScreen, supportLinks, TryIt } from "@/components/level1";
-import { Button, ErrorText, Spinner } from "@/components/ui";
+import { Button, ErrorText, PageHeader, Spinner } from "@/components/ui";
 import { BookCall, SetupHelper, StepVideo } from "@/components/polish";
 
 // Setup as a wizard (Easy-Setup-Plan §3, Checklist Phase 21): one step per screen, plain words,
@@ -127,37 +127,71 @@ export default function SetupPage() {
   const showLive = !devView && status.data.live && !picked && steps.find((s) => s.key === (pinned ?? firstOpen))?.level !== 1;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">{devView ? `Connect ${me?.workspace.name ?? "the"} app to ${PRODUCT.name}` : `Set up ${PRODUCT.name}`}</h1>
-          <span className="text-sm text-zinc-500">
-            {doneCount} of {steps.length} done
-          </span>
-        </div>
-        {can(me, "members") && !status.data.complete && <ProgressLink />}
-        {!status.data.complete && <BookCall />}
-        <div className="h-2 overflow-hidden rounded-full bg-zinc-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
-          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
-        </div>
-        <nav aria-label="Setup steps" className="flex flex-wrap items-center gap-2">
-          {steps.map((s, i) => (
-            <span key={s.key} className="contents">
-              {(i === 0 || steps[i - 1]!.level !== s.level) && <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">{s.level === 1 ? "Start answering" : "Connect your app"}</span>}
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => setPicked(s.key)}
-              aria-current={s.key === current ? "step" : undefined}
-              className={`rounded-full px-3 py-1 text-sm ${s.key === current ? "bg-zinc-900 text-white" : s.state === "done" ? "bg-emerald-50 text-emerald-800" : s.state === "action_needed" ? "bg-amber-50 text-amber-800" : "bg-zinc-100 text-zinc-600"}`}
-            >
-              {s.state === "done" ? "✓" : s.state === "action_needed" ? "!" : i + 1} {SHORT[s.key]}
-            </button>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={devView ? `Connect ${me?.workspace.name ?? "the"} app to ${PRODUCT.name}` : `Set up ${PRODUCT.name}`}
+        description={devView ? "Only the technical steps. About 3 minutes, no terminal." : "Start answering customers in about 5 minutes. Connecting your app's code comes after, and a developer can do it for you."}
+        actions={
+          <>
+            {!status.data.complete && <BookCall />}
+          </>
+        }
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <div className="rounded-xl border border-line bg-white p-4 shadow-card">
+          <div className="flex items-baseline justify-between">
+            <p className="font-display text-[15px] font-semibold">Your progress</p>
+            <span className="text-sm text-zinc-500">
+              {doneCount} of {steps.length}
             </span>
-          ))}
-        </nav>
-      </div>
+          </div>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-zinc-100" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
+            <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+          </div>
+          <nav aria-label="Setup steps" className="mt-4">
+            <ol className="flex flex-col gap-0.5">
+              {steps.map((s, i) => (
+                <li key={s.key}>
+                  {(i === 0 || steps[i - 1]!.level !== s.level) && (
+                    <p className={`px-2 pb-1 text-xs font-medium text-zinc-500 ${i === 0 ? "" : "mt-3"}`}>{s.level === 1 ? "Start answering" : "Connect your app"}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPicked(s.key)}
+                    aria-current={s.key === current ? "step" : undefined}
+                    className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm transition-colors ${s.key === current ? "bg-brand-soft font-semibold text-ink" : "text-zinc-700 hover:bg-zinc-50"}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
+                        s.state === "done"
+                          ? "bg-emerald-500 text-white"
+                          : s.state === "action_needed"
+                            ? "bg-accent text-white"
+                            : s.key === current
+                              ? "bg-brand text-white"
+                              : "bg-zinc-100 text-zinc-600 ring-1 ring-zinc-200"
+                      }`}
+                    >
+                      {s.state === "done" ? "✓" : s.state === "action_needed" ? "!" : i + 1}
+                    </span>
+                    <span className="flex-1">{SHORT[s.key]}</span>
+                    <span className="sr-only">{s.state === "done" ? "(done)" : s.state === "action_needed" ? "(needs attention)" : ""}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
+        {can(me, "members") && !status.data.complete && (
+          <div className="rounded-xl border border-line bg-white p-4 text-sm shadow-card">
+            <ProgressLink />
+          </div>
+        )}
+      </aside>
 
+      <div className="flex min-w-0 flex-col gap-5">
       <Suspense fallback={null}>
         <GitHubNotice />
       </Suspense>
@@ -178,12 +212,12 @@ export default function SetupPage() {
       ) : showLive ? (
         <LiveScreen links={links} level2Done={status.data.complete} onConnectApp={() => setPicked(level2Open)} />
       ) : (
-        <section className="flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-6">
+        <section className="flex flex-col gap-5 rounded-xl border border-line bg-white p-6 shadow-card sm:p-7">
           <div className="flex flex-col gap-1">
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm font-medium text-brand">
               Step {index + 1} of {steps.length}
             </p>
-            <h2 className="text-lg font-semibold">{TITLES[current]}</h2>
+            <h2 className="text-[22px] leading-tight font-semibold tracking-[-0.015em]">{TITLES[current]}</h2>
           </div>
           <StepVideo step={current} title={TITLES[current]} />
 
@@ -208,7 +242,7 @@ export default function SetupPage() {
             </Fold>
           )}
 
-          <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
+          <div className="flex items-center justify-between border-t border-line pt-4">
             <Button variant="ghost" disabled={index === 0} onClick={() => setPicked(steps[index - 1]?.key ?? null)}>
               ← Back
             </Button>
@@ -232,6 +266,8 @@ export default function SetupPage() {
         </section>
       )}
       {!status.data.complete && <SetupHelper />}
+      </div>
+      </div>
     </div>
   );
 }
@@ -380,7 +416,7 @@ function ReposStep({ step, repos, workspaceName, reload }: { step: SetupStep; re
                 type="button"
                 disabled={busy}
                 onClick={() => choose(r.id)}
-                className="flex flex-col items-start gap-1 rounded-lg border border-zinc-300 bg-white p-4 text-left hover:border-zinc-900 disabled:opacity-50"
+                className="flex flex-col items-start gap-1 rounded-lg border border-zinc-300 bg-white p-4 text-left hover:border-brand hover:shadow-lift disabled:opacity-50"
               >
                 <span className="font-medium">{r.fullName}</span>
                 <span className="text-sm text-zinc-500">{r.description ?? r.language ?? "No description"}</span>
@@ -397,7 +433,7 @@ function ReposStep({ step, repos, workspaceName, reload }: { step: SetupStep; re
             <p className="text-sm text-zinc-600">{home.description ?? "We'll write a short description when we first check everything works."}</p>
           </li>
           {others.map((r) => (
-            <li key={r.id} className="rounded-lg border border-zinc-200 p-3">
+            <li key={r.id} className="rounded-lg border border-line p-3">
               <p className="font-medium">
                 {r.fullName} <span className="text-sm font-normal text-zinc-500">· other part</span>
               </p>
@@ -410,7 +446,7 @@ function ReposStep({ step, repos, workspaceName, reload }: { step: SetupStep; re
       )}
 
       {home && loose.length > 1 && (
-        <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+        <div className="flex flex-col gap-2 rounded-lg border border-line bg-zinc-50 p-4">
           <p className="font-medium">Treat these {loose.length} as one product?</p>
           <p className="text-sm text-zinc-600">If they work together (for example a website and its backend), {PRODUCT.name} can follow a problem from one to the other.</p>
           <div>
@@ -444,7 +480,7 @@ function HelperStep({ step, home, repos }: { step: SetupStep; home: ReposRespons
         Two small things in GitHub, about 2 minutes. {PRODUCT.name}&apos;s helper runs in your GitHub using your own Claude key, so your code and data stay with you.
       </p>
 
-      <div className={`flex flex-col gap-2 rounded-lg border p-4 ${fileDone ? "border-emerald-200 bg-emerald-50" : "border-zinc-200"}`}>
+      <div className={`flex flex-col gap-2 rounded-lg border p-4 ${fileDone ? "border-emerald-200 bg-emerald-50" : "border-line"}`}>
         <p className="font-medium">{fileDone ? "✓ The helper file is in place" : "1. Add the helper file"}</p>
         {!fileDone && (
           <>
@@ -455,7 +491,7 @@ function HelperStep({ step, home, repos }: { step: SetupStep; home: ReposRespons
             </ol>
             <div>
               {home.helperFileUrl ? (
-                <a href={home.helperFileUrl} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-zinc-900 px-4 py-2 text-base font-medium text-white hover:bg-zinc-700">
+                <a href={home.helperFileUrl} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-brand px-4 py-2 text-base font-medium text-white hover:bg-brand-hover">
                   Add the helper file to GitHub ↗
                 </a>
               ) : (
@@ -466,7 +502,7 @@ function HelperStep({ step, home, repos }: { step: SetupStep; home: ReposRespons
         )}
       </div>
 
-      <div className="rounded-lg border border-zinc-200 p-4">
+      <div className="rounded-lg border border-line p-4">
         <ClaudeStep repo={home} />
       </div>
 

@@ -29,7 +29,7 @@ const GROUPS: Array<{ title: string; slugs: string[] }> = [
 const N = PRODUCT.name;
 
 function Code({ children }: { children: string }) {
-  return <pre className="overflow-auto rounded-md bg-zinc-900 p-3 text-xs leading-relaxed text-zinc-100">{children}</pre>;
+  return <pre className="overflow-auto rounded-xl bg-ink p-4 font-mono text-[13px] leading-relaxed text-zinc-200">{children}</pre>;
 }
 
 const READ_ONLY_SQL = `-- Run as a database admin. Replace the password and database name.

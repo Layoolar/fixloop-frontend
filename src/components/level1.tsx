@@ -43,12 +43,12 @@ export function Qr({ value, size = 168, label }: { value: string; size?: number;
   }, [value]);
   if (!svg) return <div style={{ width: size, height: size }} className="animate-pulse rounded bg-zinc-100" />;
   // The SVG comes from the qrcode library for our own link, not from user input.
-  return <div role="img" aria-label={label} style={{ width: size, height: size }} className="rounded border border-zinc-200 bg-white p-1" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div role="img" aria-label={label} style={{ width: size, height: size }} className="rounded border border-line bg-white p-1" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 function Tile({ title, text, done, children }: { title: string; text: string; done?: boolean; children: ReactNode }) {
   return (
-    <div className={`flex flex-col gap-3 rounded-lg border p-4 ${done ? "border-emerald-300 bg-emerald-50" : "border-zinc-200 bg-white"}`}>
+    <div className={`flex flex-col gap-3 rounded-lg border p-4 ${done ? "border-emerald-300 bg-emerald-50" : "border-line bg-white"}`}>
       <div>
         <p className="font-semibold">
           {done && "✓ "}
@@ -132,7 +132,7 @@ export function ChannelTiles({ integ, conns, onChange }: { integ: Integrations; 
               {busy === "slack" ? "Opening Slack…" : "Add to Slack"}
             </Button>
           ) : (
-            <Link href="/integrations#slack" className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700">
+            <Link href="/integrations#slack" className="rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover">
               Connect Slack
             </Link>
           )}
@@ -143,7 +143,7 @@ export function ChannelTiles({ integ, conns, onChange }: { integ: Integrations; 
           {helpdeskOn ? (
             <span className="text-sm text-emerald-800">Connected</span>
           ) : (
-            <Link href="/integrations#helpdesk" className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700">
+            <Link href="/integrations#helpdesk" className="rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover">
               Choose my helpdesk
             </Link>
           )}
@@ -312,7 +312,7 @@ export function TryIt({ links, done }: { links: SupportLink[]; done: boolean }) 
       {links.length > 1 && (
         <div className="flex gap-2" role="tablist" aria-label="Channel">
           {links.map((l, i) => (
-            <button key={l.channel} type="button" role="tab" aria-selected={i === pick} onClick={() => setPick(i)} className={`rounded-full px-3 py-1 text-sm ${i === pick ? "bg-zinc-900 text-white" : "bg-zinc-100"}`}>
+            <button key={l.channel} type="button" role="tab" aria-selected={i === pick} onClick={() => setPick(i)} className={`rounded-full px-3 py-1 text-sm ${i === pick ? "bg-brand text-white" : "bg-zinc-100"}`}>
               {l.channel}
             </button>
           ))}
@@ -325,7 +325,7 @@ export function TryIt({ links, done }: { links: SupportLink[]; done: boolean }) 
             Scan this with your phone, or open the link, and send a question a customer might ask, like “How long does delivery take?”.
           </p>
           <div>
-            <a href={link.url} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700">
+            <a href={link.url} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover">
               Message yourself a test question ↗
             </a>
           </div>
@@ -349,7 +349,7 @@ export function TryIt({ links, done }: { links: SupportLink[]; done: boolean }) 
         </p>
       )}
       {!issue && (
-        <div className="flex flex-col gap-1 border-t border-zinc-100 pt-3">
+        <div className="flex flex-col gap-1 border-t border-line pt-3">
           <p className="text-sm text-zinc-600">No phone handy? See what it looks like with two sample conversations.</p>
           <DemoButton />
         </div>
@@ -380,7 +380,7 @@ export function LiveScreen({ links, onConnectApp, level2Done }: { links: Support
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
-        <Link href="/inbox" className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700">
+        <Link href="/inbox" className="rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover">
           Go to the inbox
         </Link>
         {level2Done && (
@@ -390,7 +390,7 @@ export function LiveScreen({ links, onConnectApp, level2Done }: { links: Support
         )}
       </div>
       {!level2Done && (
-        <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4">
+        <div className="flex flex-col gap-2 rounded-xl border border-line bg-white shadow-card p-4">
           <p className="font-medium">Want answers about orders and accounts too?</p>
           <p className="text-sm text-zinc-600">Connect your app and {PRODUCT.name} can look up a customer&apos;s order or payment, read-only, and find bugs in your code.</p>
           <div>

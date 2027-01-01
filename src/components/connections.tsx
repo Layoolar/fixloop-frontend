@@ -59,19 +59,19 @@ export function SlackPanel({ data, onChange }: { data: Connections; onChange: ()
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="text-zinc-600">Client channels (Slack Connect too) become issues, and your team channel gets the same cards and buttons as the Telegram team group. The app is yours: Fixloop only gets its token.</p>
+      <p className="text-zinc-600">Client channels (Slack Connect too) become issues, and your team channel gets the same cards and buttons as the Telegram team group. The app is yours: Chattaloop only gets its token.</p>
       <ol className="flex list-decimal flex-col gap-2 pl-5 text-zinc-700">
         <li>
           At <a className="underline" href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noreferrer">api.slack.com/apps</a>, choose <b>Create New App</b>, <b>From a manifest</b>, your workspace, and paste this:
           <div className="mt-2 flex items-start gap-2">
-            <pre className="max-h-48 flex-1 overflow-auto rounded-md bg-zinc-900 p-3 text-xs text-zinc-100">{JSON.stringify(data.slackManifest, null, 2)}</pre>
+            <pre className="max-h-48 flex-1 overflow-auto rounded-md bg-ink p-3 text-xs text-zinc-100">{JSON.stringify(data.slackManifest, null, 2)}</pre>
             <CopyButton text={JSON.stringify(data.slackManifest, null, 2)} />
           </div>
         </li>
         <li>
           <b>Install to Workspace</b>. Then copy the <b>Bot User OAuth Token</b> (OAuth and Permissions) and the <b>Signing Secret</b> (Basic Information).
         </li>
-        <li>Invite the app to your team channel and to client channels (<code>/invite @Fixloop</code>).</li>
+        <li>Invite the app to your team channel and to client channels (<code>/invite @Chattaloop</code>).</li>
       </ol>
       <form
         className="flex flex-col gap-2"
@@ -99,7 +99,7 @@ function SlackChannels({ slackId, editable }: { slackId: string; editable: boole
   const clients = useApi<{ clients: Client[] }>("/directory/clients");
   const { busy, error, run } = useRun(channels.reload);
   if (!channels.data) return channels.error ? <ErrorText>{channels.error}</ErrorText> : <Spinner />;
-  if (!channels.data.channels.length) return <p className="text-zinc-500">The app isn&apos;t in any channel yet. Invite it with /invite @Fixloop.</p>;
+  if (!channels.data.channels.length) return <p className="text-zinc-500">The app isn&apos;t in any channel yet. Invite it with /invite @Chattaloop.</p>;
 
   function set(c: SlackChannel, value: string) {
     const body = value === "internal" ? { audience: "internal" } : value === "customer" ? { audience: "customer", clientId: null } : { audience: "customer", clientId: value };
@@ -110,7 +110,7 @@ function SlackChannels({ slackId, editable }: { slackId: string; editable: boole
     <div className="flex flex-col gap-1">
       <p className="text-xs text-zinc-500">What each channel is:</p>
       {channels.data.channels.map((c) => (
-        <div key={c.id} className="flex items-center justify-between gap-2 border-t border-zinc-100 py-1.5">
+        <div key={c.id} className="flex items-center justify-between gap-2 border-t border-line py-1.5">
           <span>
             #{c.name} {c.isShared && <Badge value="unknown" label="Slack Connect" />}
           </span>
@@ -134,7 +134,7 @@ function SlackChannels({ slackId, editable }: { slackId: string; editable: boole
         </div>
       ))}
       <ErrorText>{error}</ErrorText>
-      <p className="text-xs text-zinc-500">Buttons in Slack work for members whose Slack email matches their Fixloop login.</p>
+      <p className="text-xs text-zinc-500">Buttons in Slack work for members whose Slack email matches their Chattaloop login.</p>
     </div>
   );
 }
@@ -189,9 +189,9 @@ export function HelpdeskPanel({ data, onChange }: { data: Connections; onChange:
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="text-zinc-600">New tickets become issues. Findings and a suggested reply go back to the ticket as a private note; your team sends the reply from the helpdesk. Nothing reaches the customer from Fixloop.</p>
+      <p className="text-zinc-600">New tickets become issues. Findings and a suggested reply go back to the ticket as a private note; your team sends the reply from the helpdesk. Nothing reaches the customer from Chattaloop.</p>
       {connected.map((h) => (
-        <div key={h.id} className="flex flex-col gap-2 rounded-md border border-zinc-200 p-3">
+        <div key={h.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
           <div className="flex items-center justify-between">
             <span>
               <Badge value="present" label="Connected" /> {h.label} {h.domain && <span className="text-zinc-500">{h.domain}</span>}
@@ -222,7 +222,7 @@ export function HelpdeskPanel({ data, onChange }: { data: Connections; onChange:
 
       {editable && (
         <form
-          className="flex flex-col gap-2 border-t border-zinc-100 pt-3"
+          className="flex flex-col gap-2 border-t border-line pt-3"
           onSubmit={(e: FormEvent<HTMLFormElement>) => {
             e.preventDefault();
             const f = e.currentTarget;
@@ -300,7 +300,7 @@ export function TrackerPanel({ data, repos, onChange }: { data: Connections; rep
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="text-zinc-600">&quot;Create ticket&quot; on an issue sends the summary, findings and a link back. When the fix goes live, Fixloop comments on the ticket.</p>
+      <p className="text-zinc-600">&quot;Create ticket&quot; on an issue sends the summary, findings and a link back. When the fix goes live, Chattaloop comments on the ticket.</p>
       {connected.map((t) => (
         <div key={t.id} className="flex items-center justify-between">
           <span>
@@ -315,7 +315,7 @@ export function TrackerPanel({ data, repos, onChange }: { data: Connections; rep
       ))}
       {editable && (
         <form
-          className="flex flex-col gap-2 border-t border-zinc-100 pt-3"
+          className="flex flex-col gap-2 border-t border-line pt-3"
           onSubmit={(e: FormEvent<HTMLFormElement>) => {
             e.preventDefault();
             const f = e.currentTarget;
@@ -360,7 +360,7 @@ export function TrackerPanel({ data, repos, onChange }: { data: Connections; rep
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-zinc-500">The Fixloop GitHub App needs the Issues (read and write) permission for this.</p>
+              <p className="text-xs text-zinc-500">The Chattaloop GitHub App needs the Issues (read and write) permission for this.</p>
             </>
           )}
           <div>
@@ -376,7 +376,7 @@ export function TrackerPanel({ data, repos, onChange }: { data: Connections; rep
 }
 
 // ---------------------------------------------------------------------------------------------
-// WhatsApp (Fixloop's own number)
+// WhatsApp (Chattaloop's own number)
 
 export function WhatsAppPanel({ data, onChange }: { data: Connections; onChange: () => void }) {
   const me = useMe();
@@ -385,14 +385,14 @@ export function WhatsAppPanel({ data, onChange }: { data: Connections; onChange:
   const wa = data.whatsapp;
 
   if (!wa.available) {
-    return <p className="text-sm text-zinc-500">WhatsApp isn&apos;t set up on this Fixloop server yet.</p>;
+    return <p className="text-sm text-zinc-500">WhatsApp isn&apos;t set up on this Chattaloop server yet.</p>;
   }
 
   if (!wa.connected) {
     return (
       <div className="flex flex-col gap-3 text-sm">
         <p className="text-zinc-600">
-          Customers message Fixloop&apos;s WhatsApp number{wa.number ? ` (${wa.number})` : ""} through your support link, and each chat becomes an issue for your team. Nothing to set up at Meta.
+          Customers message Chattaloop&apos;s WhatsApp number{wa.number ? ` (${wa.number})` : ""} through your support link, and each chat becomes an issue for your team. Nothing to set up at Meta.
         </p>
         <div>
           <Button disabled={busy || !editable} onClick={() => run(() => api("/connections/whatsapp", { method: "POST" }))}>
@@ -409,7 +409,7 @@ export function WhatsAppPanel({ data, onChange }: { data: Connections; onChange:
     <div className="flex flex-col gap-3 text-sm">
       <div className="flex items-center justify-between">
         <span>
-          <Badge value="present" label="On" /> {wa.number ?? "Fixloop's number"}
+          <Badge value="present" label="On" /> {wa.number ?? "Chattaloop's number"}
         </span>
         {editable && (
           <Button variant="ghost" disabled={busy} onClick={() => window.confirm("Turn off WhatsApp? People who used your link stop reaching you.") && run(() => api("/connections/whatsapp", { method: "DELETE" }))}>
@@ -430,7 +430,7 @@ export function WhatsAppPanel({ data, onChange }: { data: Connections; onChange:
       )}
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1" checked={c.listenOnly} disabled={!editable || busy} onChange={(e) => run(() => api("/connections/whatsapp", { method: "PATCH", body: { listenOnly: e.target.checked } }))} />
-        <span>Listen only: send one &quot;we got your message&quot;, then your team replies from its usual channel (not from Fixloop).</span>
+        <span>Listen only: send one &quot;we got your message&quot;, then your team replies from its usual channel (not from Chattaloop).</span>
       </label>
       <p className="text-xs text-zinc-500">
         WhatsApp allows replies only within 24 hours of the customer&apos;s last message. Customers write to you one-to-one; group chats aren&apos;t possible on this number.

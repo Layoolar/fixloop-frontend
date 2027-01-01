@@ -27,7 +27,7 @@ export default function IntegrationsPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <h1 className="text-xl font-semibold">Integrations</h1>
+      <h1 className="text-[26px] leading-[1.15] font-semibold tracking-[-0.02em]">Integrations</h1>
       <ErrorText>{error}</ErrorText>
       <div id="telegram" className="scroll-mt-4">
         <Card title="Telegram">

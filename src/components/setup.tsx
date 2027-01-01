@@ -63,7 +63,7 @@ export function ActionButton({
   const label = LABELS[action];
   const cls = variant === "primary" ? "px-4 py-2 text-base" : "";
   const link = (href: string) => (
-    <a href={href} target="_blank" rel="noreferrer" className={`inline-block rounded-md px-4 py-2 text-base font-medium ${variant === "primary" ? "bg-zinc-900 text-white hover:bg-zinc-700" : "border border-zinc-300 bg-white hover:bg-zinc-100"}`}>
+    <a href={href} target="_blank" rel="noreferrer" className={`inline-block rounded-md px-4 py-2 text-base font-medium ${variant === "primary" ? "bg-brand text-white hover:bg-brand-hover" : "border border-zinc-300 bg-white hover:bg-zinc-100"}`}>
       {label} ↗
     </a>
   );
@@ -190,7 +190,7 @@ export function SendToDeveloper() {
   const full = `${share.message} ${share.url}`;
   const btn = "rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-100";
   return (
-    <div className="flex w-full flex-col gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+    <div className="flex w-full flex-col gap-2 rounded-lg border border-line bg-zinc-50 p-3">
       <p className="text-sm font-medium">Send this to your developer</p>
       <p className="break-all text-sm text-zinc-600">{full}</p>
       <div className="flex flex-wrap gap-2">
@@ -235,7 +235,7 @@ export function Fold({ label, children }: { label: string; children: ReactNode }
   return (
     <details className="group rounded-md text-sm">
       <summary className="cursor-pointer select-none text-zinc-600 hover:text-zinc-900">{label}</summary>
-      <div className="mt-2 flex flex-col gap-2 border-l-2 border-zinc-200 pl-3 text-zinc-600">{children}</div>
+      <div className="mt-2 flex flex-col gap-2 border-l-2 border-line pl-3 text-zinc-600">{children}</div>
     </details>
   );
 }

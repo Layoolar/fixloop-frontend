@@ -4,8 +4,8 @@ import { PRODUCT } from "@/lib/product";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: `${PRODUCT.name} docs: setup, channels and security`,
-  description: `Set up ${PRODUCT.name}: connect GitHub, your database and your support channels, and see what data goes where.`,
+  title: `Docs: setup, channels and security | ${PRODUCT.name}`,
+  description: `How to set up ${PRODUCT.name}: start answering on WhatsApp, Telegram or Slack without code, then connect GitHub and your database, and see where your data goes.`,
   path: "/docs",
 });
 

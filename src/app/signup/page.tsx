@@ -12,7 +12,8 @@ function Signup() {
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={null}>
+    // The fallback is the same form, so the page HTML has its heading and fields before scripts load.
+    <Suspense fallback={<AuthForm mode="signup" invite={null} />}>
       <Signup />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DemoButton } from "@/components/polish";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, errorMessage, uploadFile, type Connections, type Integrations, type SiteImport } from "@/lib/api";
@@ -346,6 +347,12 @@ export function TryIt({ links, done }: { links: SupportLink[]; done: boolean }) 
         <p className="flex items-center gap-2 text-sm text-zinc-600">
           <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-amber-400" /> Waiting for your message…
         </p>
+      )}
+      {!issue && (
+        <div className="flex flex-col gap-1 border-t border-zinc-100 pt-3">
+          <p className="text-sm text-zinc-600">No phone handy? See what it looks like with two sample conversations.</p>
+          <DemoButton />
+        </div>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import type { IssueListItem } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { Badge, Empty, ErrorText, Spinner, timeAgo } from "@/components/ui";
+import { DemoButton } from "@/components/polish";
 
 const FILTERS = [
   { key: "needs_you", label: "Needs you", statuses: "open,awaiting_approval" },
@@ -55,7 +56,10 @@ function Inbox() {
         <Empty title="Nothing here">
           {filter === "needs_you" ? (
             <>
-              New Telegram messages show up here. Not connected yet? <Link href="/setup" className="underline">Finish setup</Link>.
+              New customer messages show up here. Not connected yet? <Link href="/setup" className="underline">Finish setup</Link>.
+              <span className="mt-3 flex justify-center">
+                <DemoButton />
+              </span>
             </>
           ) : (
             "No issues in this view."

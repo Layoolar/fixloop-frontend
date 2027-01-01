@@ -7,6 +7,7 @@ import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { CopyButton } from "@/components/CopyButton";
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
+import { RemoveDemo } from "@/components/polish";
 
 interface Invite {
   id: string;
@@ -442,6 +443,10 @@ function DataPrivacy({
   return (
     <Card title="Data and privacy">
       <div className="flex flex-col gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-zinc-600">Sample conversations from “See it with demo data”:</span>
+          <RemoveDemo onDone={() => undefined} />
+        </div>
         <form
           className="flex flex-col gap-2"
           onSubmit={(e: FormEvent<HTMLFormElement>) => {

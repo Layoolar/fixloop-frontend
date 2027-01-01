@@ -21,6 +21,7 @@ import { ProgressLink } from "@/components/progress";
 import { ClaudeStep } from "@/components/secrets";
 import { ChannelTiles, KnowledgeImport, LiveScreen, supportLinks, TryIt } from "@/components/level1";
 import { Button, ErrorText, Spinner } from "@/components/ui";
+import { BookCall, SetupHelper, StepVideo } from "@/components/polish";
 
 // Setup as a wizard (Easy-Setup-Plan §3, Checklist Phase 21): one step per screen, plain words,
 // one main button, and the technical panels under "Show developer details".
@@ -85,7 +86,11 @@ export default function SetupPage() {
   const ws = useApi<WorkspaceInfo>("/workspace");
   const conns = useApi<Connections>("/connections", 10000);
   const me = useMe();
-  const [picked, setPicked] = useState<Key | null>(null);
+  // A reminder email links to ?step=<key>: open that step.
+  const [picked, setPicked] = useState<Key | null>(() => {
+    const k = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("step");
+    return k && k in TITLES ? (k as Key) : null;
+  });
   // The step shown first stays on screen when it finishes, so nobody is pulled away mid-task;
   // "Next" moves on.
   const [pinned, setPinned] = useState<Key | null>(null);
@@ -131,6 +136,7 @@ export default function SetupPage() {
           </span>
         </div>
         {can(me, "members") && !status.data.complete && <ProgressLink />}
+        {!status.data.complete && <BookCall />}
         <div className="h-2 overflow-hidden rounded-full bg-zinc-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
         </div>
@@ -179,6 +185,7 @@ export default function SetupPage() {
             </p>
             <h2 className="text-lg font-semibold">{TITLES[current]}</h2>
           </div>
+          <StepVideo step={current} title={TITLES[current]} />
 
           {step.state === "done" ? (
             <p className="rounded-md bg-emerald-50 px-3 py-2 text-emerald-900">✓ {step.detail}</p>
@@ -224,6 +231,7 @@ export default function SetupPage() {
           </div>
         </section>
       )}
+      {!status.data.complete && <SetupHelper />}
     </div>
   );
 }

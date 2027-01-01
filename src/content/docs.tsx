@@ -52,35 +52,44 @@ export const DOCS: DocPage[] = [
   {
     slug: "getting-started",
     title: "Getting started",
-    summary: "From sign-up to your first answered ticket, in about 20 minutes.",
+    summary: "Start answering in about 5 minutes; connect your app later.",
     body: (
       <>
-        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), an Anthropic API key (or a Claude subscription token, which needs Anthropic&apos;s approval for a paid product), and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
+        <h2>Level 1: start answering (no code)</h2>
         <ol>
           <li>
-            <b>Sign up</b> and create a workspace. You land on <b>Setup</b>; it shows each step&apos;s live status and what to do next.
+            <b>Sign up.</b> You land on <b>Setup</b>, one step per screen.
           </li>
           <li>
-            <b>Connect Telegram.</b> Create a bot with <b>@BotFather</b> (<code>/newbot</code>), paste its token. For group chats also run <code>/setprivacy</code> → Disable.
+            <b>Pick where customers message you.</b> Telegram or WhatsApp with {N}&apos;s shared bot or number (one click), your own bot, Slack (“Add to Slack”) or a helpdesk.
           </li>
           <li>
-            <b>Install the GitHub App</b> on the repositories {N} may use. It cannot read your code (<Link href="/docs/github-app">why</Link>).
+            <b>Teach {N}.</b> Paste your website address, upload PDF or Word files, or type common questions and answers.
           </li>
           <li>
-            <b>Describe each repo</b> in one line and pick the <b>investigation home</b>: the repo (usually your backend) that will hold the database secret.
+            <b>Try it.</b> Send a test message from your phone (or click <b>See it with demo data</b>). A suggested answer appears in the Inbox; click <b>Approve &amp; send</b>. You&apos;re live: share your support link or QR code.
+          </li>
+        </ol>
+        <h2>Level 2: connect your app (often your developer)</h2>
+        <p>
+          For answers about a customer&apos;s orders and account, and for bug fixes. Click <b>Send to my developer</b> to share a link, or do it yourself:
+        </p>
+        <ol>
+          <li>
+            <b>Connect GitHub:</b> install the {N} GitHub App on your app&apos;s repositories. It cannot read your code (<Link href="/docs/github-app">why</Link>). {N} picks the main app (the one that talks to the database) by itself.
           </li>
           <li>
-            <b>Add the workflow and secrets</b> to each enabled repo (<Link href="/docs/github-actions">guide</Link>), and create a <Link href="/docs/read-only-postgres">read-only database user</Link>.
+            <b>Add the helper:</b> one click opens GitHub with the helper file filled in; commit it. Then give Claude a key: your own Anthropic key (recommended), a Claude subscription, or {N}&apos;s trial Claude.
           </li>
           <li>
-            <b>Click Test connection</b> on the investigation home. It checks the GitHub identity, your Claude credential (one tiny request) and the database.
-          </li>
-          <li>
-            <b>Message your bot.</b> The issue appears in the Inbox, gets triaged, and (if automatic investigations are on) an investigation starts. Check the draft reply and click <b>Approve &amp; send</b>.
+            <b>Check:</b> a connection test runs in your GitHub Actions by itself and shows each part.
           </li>
         </ol>
         <p>
-          For a bug, open the issue and click <b>Create fix</b>: a pull request opens in your repo. {N} never merges it.
+          Then <b>Go deeper</b> (on Setup): connect the database without writing SQL, let fixes open pull requests, and add read-only log keys. For a bug, open the issue and click <b>Create fix</b>: a pull request opens in your repo. {N} never merges it.
+        </p>
+        <p>
+          Prefer the terminal? <code>npx fixloop</code> walks the same steps (<Link href="/docs/github-actions">details</Link>).
         </p>
       </>
     ),
@@ -102,9 +111,12 @@ export const DOCS: DocPage[] = [
           <li>
             <b>Pull requests: read</b>. Show whether a fix PR is open, closed or merged.
           </li>
+          <li>
+            <b>Secrets: read and write</b> (optional). Save a key you paste on the Setup page, already locked in your browser. The app can never read a secret&apos;s value; GitHub doesn&apos;t allow it.
+          </li>
         </ul>
         <p>
-          <b>Not requested:</b> Contents (code), Administration, Secrets, Issues, Members. The app cannot read or change your code, settings or secrets.
+          <b>Not requested:</b> Contents (code), Administration, Issues, Members. The app cannot read or change your code or settings.
         </p>
         <h2>So who reads the code?</h2>
         <p>

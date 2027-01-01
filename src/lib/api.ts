@@ -61,6 +61,8 @@ export interface Me {
   role: Role;
   can: Capability[];
   workspace: { id: string; name: string; autoInvestigate: boolean };
+  /** Staff of the product (the internal setup funnel page). */
+  staff?: boolean;
 }
 
 export interface IssueListItem {

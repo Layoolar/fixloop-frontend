@@ -1,5 +1,13 @@
 import Link from "next/link";
 import { DOCS } from "@/content/docs";
+import { PRODUCT } from "@/lib/product";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: `${PRODUCT.name} docs: setup, channels and security`,
+  description: `Set up ${PRODUCT.name}: connect GitHub, your database and your support channels, and see what data goes where.`,
+  path: "/docs",
+});
 
 export default function DocsIndex() {
   return (

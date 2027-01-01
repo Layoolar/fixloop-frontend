@@ -18,10 +18,24 @@ export interface SecretsInfo {
   publicKey: { keyId: string; key: string } | null;
   saved: string[] | null;
   secretsPageUrl?: string;
+  /** The latest "make a read-only login" job (database without SQL). */
+  dbSetup?: DbSetup | null;
+  /** "Connect Supabase" is available on this server. */
+  supabase?: boolean;
 }
 
-export function useSecrets(repoId: string) {
-  return useApi<SecretsInfo>(`/github/repositories/${repoId}/secrets`);
+export interface DbSetup {
+  taskId: string;
+  state: "working" | "saving" | "done" | "failed";
+  role: string | null;
+  schemas: string[];
+  checks: Array<{ name: string; ok: boolean; detail: string }>;
+  error: string | null;
+  finishedAt: string | null;
+}
+
+export function useSecrets(repoId: string, intervalMs = 0) {
+  return useApi<SecretsInfo>(`/github/repositories/${repoId}/secrets`, intervalMs);
 }
 
 /** A paste box that locks the value in this browser and saves it into the repo's GitHub secrets. */

@@ -376,6 +376,11 @@ export function LiveScreen({ links, onConnectApp, level2Done }: { links: Support
         <Link href="/inbox" className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700">
           Go to the inbox
         </Link>
+        {level2Done && (
+          <Link href="/setup/deeper" className="rounded-md border border-zinc-300 bg-white px-4 py-2 font-medium text-zinc-900 hover:bg-zinc-100">
+            Go deeper: database, fixes, logs
+          </Link>
+        )}
       </div>
       {!level2Done && (
         <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4">

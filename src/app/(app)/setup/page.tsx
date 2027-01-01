@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { api, can, errorMessage, type Connections, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type WorkspaceInfo } from "@/lib/api";
@@ -160,6 +161,13 @@ export default function SetupPage() {
         <section className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-6">
           <h2 className="text-lg font-semibold text-emerald-900">All done, thank you</h2>
           <p className="text-emerald-900">The app is connected and checked. {PRODUCT.name} can now look up orders and accounts (read-only) and suggest fixes. Let your team know.</p>
+          <p className="text-emerald-900">
+            Next: connect the database and logs on{" "}
+            <Link href="/setup/deeper" className="font-medium underline">
+              Go deeper
+            </Link>
+            .
+          </p>
         </section>
       ) : showLive ? (
         <LiveScreen links={links} level2Done={status.data.complete} onConnectApp={() => setPicked(level2Open)} />

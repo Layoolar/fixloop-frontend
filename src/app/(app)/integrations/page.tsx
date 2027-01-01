@@ -67,9 +67,11 @@ export default function IntegrationsPage() {
           </div>
         )}
       </Card>
-      <Card title="Issue tracker">
-        <TrackerPanel data={conns.data} repos={repos} onChange={reload} />
-      </Card>
+      <div id="trackers" className="scroll-mt-4">
+        <Card title="Issue tracker">
+          <TrackerPanel data={conns.data} repos={repos} onChange={reload} />
+        </Card>
+      </div>
       <Card title="Workflow file">
         <WorkflowInstructions template={repoQuery.data.workflowTemplate} file={repoQuery.data.workflowFile} />
       </Card>

@@ -364,6 +364,17 @@ PORT=8080
           One honest caveat: the page code that does the locking comes from {N}. If you&apos;d rather not rely on it, add the secret on GitHub&apos;s own secret page instead; the Setup page
           links to it. Saving from the page needs the optional <b>Secrets: read and write</b> permission on the GitHub App; without it, everything else still works.
         </p>
+        <h2>Connecting the database without SQL</h2>
+        <p>
+          <b>Paste the address once:</b> your browser locks the owner address and saves it as <code>FIXLOOP_DB_OWNER_URL</code>. A job in your own GitHub Actions uses it once to create a
+          login that can only read (SELECT), checks it, and locks the new address with your repository&apos;s key before sending it back. {N} saves that locked value as{" "}
+          <code>FIXLOOP_DATABASE_URL</code> and deletes the owner address, whether the job worked or not. {N} never sees either address.
+        </p>
+        <p>
+          <b>Connect Supabase:</b> you sign in to Supabase and pick a project. {N}&apos;s server runs the SQL that creates the read-only login, locks its address with your repository&apos;s
+          key and saves it to GitHub. Here the new address exists on {N}&apos;s server in memory for that one request; it is never stored or logged. The Supabase sign-in is kept encrypted
+          for at most 20 minutes, then deleted. If you&apos;d rather nothing pass through us, use “paste the address once” or the SQL way.
+        </p>
         <h2>How it is enforced</h2>
         <ul>
           <li>Investigate jobs get the database URL but can&apos;t edit files or run commands. Fix jobs can edit files and run your <code>test</code> command but never get the database URL.</li>

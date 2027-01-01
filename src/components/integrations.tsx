@@ -391,7 +391,7 @@ export function WorkflowInstructions({ template, file }: { template: string; fil
   );
 }
 
-const READ_ONLY_SQL = `CREATE ROLE support_readonly LOGIN PASSWORD 'change-me-long-random';
+export const READ_ONLY_SQL = `CREATE ROLE support_readonly LOGIN PASSWORD 'change-me-long-random';
 GRANT CONNECT ON DATABASE your_db TO support_readonly;
 GRANT USAGE ON SCHEMA public TO support_readonly;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO support_readonly;

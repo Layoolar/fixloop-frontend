@@ -197,7 +197,7 @@ export default function SettingsPage() {
 
       <TelegramAccount onError={setError} onChange={ws.reload} />
 
-      <Card title={`Members (${members.length})`}>
+      <Card title={`Members (${members.length})`} className="scroll-mt-4" id="members">
         <ul className="flex flex-col divide-y divide-zinc-100 text-sm">
           {members.map((m) => (
             <li key={m.id} className="flex items-center justify-between py-2">

@@ -12,6 +12,9 @@ export interface DocPage {
   body: ReactNode;
 }
 
+/** Pages kept out of search results and the sitemap until they are final. */
+export const DRAFT_DOCS = ["terms"];
+
 const N = PRODUCT.name;
 
 function Code({ children }: { children: string }) {

@@ -1,6 +1,6 @@
-// The product name is not final. Change it here only.
+// Change the product name here only.
 export const PRODUCT = {
-  name: "Fixloop",
+  name: "Chattaloop",
   slug: "fixloop",
   tagline: "Turn support issues into engineering fixes.",
 } as const;

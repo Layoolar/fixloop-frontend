@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DOCS } from "@/content/docs";
+import { DOCS, DRAFT_DOCS } from "@/content/docs";
+import { JsonLd } from "@/components/JsonLd";
 import { PRODUCT } from "@/lib/product";
+import { absolute, pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return DOCS.map((d) => ({ slug: d.slug }));
@@ -10,7 +12,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const doc = DOCS.find((d) => d.slug === slug);
-  return { title: doc ? `${doc.title} · ${PRODUCT.name} docs` : `${PRODUCT.name} docs` };
+  if (!doc) return { title: `${PRODUCT.name} docs` };
+  return pageMetadata({
+    title: `${doc.title} · ${PRODUCT.name} docs`,
+    description: `${doc.summary} From the docs for ${PRODUCT.name}, the AI support agent that runs in your GitHub.`,
+    path: `/docs/${doc.slug}`,
+    index: !DRAFT_DOCS.includes(doc.slug),
+  });
 }
 
 // Typography for the doc bodies, without a plugin.
@@ -31,6 +39,15 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
   const next = DOCS[i + 1];
   return (
     <article className="flex flex-col gap-4">
+      <JsonLd
+        data={{
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: `${PRODUCT.name} docs`, item: absolute("/docs") },
+            { "@type": "ListItem", position: 2, name: doc.title, item: absolute(`/docs/${doc.slug}`) },
+          ],
+        }}
+      />
       <div>
         <h1 className="text-2xl font-semibold">{doc.title}</h1>
         <p className="mt-1 text-sm text-zinc-500">{doc.summary}</p>

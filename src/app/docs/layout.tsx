@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 import { DOCS } from "@/content/docs";
 import { PRODUCT } from "@/lib/product";
 
-export const metadata = { title: `${PRODUCT.name} docs` };
-
 /** Public docs: no sign-in needed. */
 export default function DocsLayout({ children }: { children: ReactNode }) {
   return (

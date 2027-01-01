@@ -52,7 +52,7 @@ export const DOCS: DocPage[] = [
     summary: "From sign-up to your first answered ticket, in about 20 minutes.",
     body: (
       <>
-        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), a Claude subscription (Pro, Max, Team or Enterprise) or an Anthropic API key, and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
+        <p>You need: a Telegram account, admin rights on your GitHub organization (or repo), an Anthropic API key (or a Claude subscription token, which needs Anthropic&apos;s approval for a paid product), and (for database investigations) a Postgres database GitHub-hosted runners can reach.</p>
         <ol>
           <li>
             <b>Sign up</b> and create a workspace. You land on <b>Setup</b>; it shows each step&apos;s live status and what to do next.
@@ -105,7 +105,7 @@ export const DOCS: DocPage[] = [
         </p>
         <h2>So who reads the code?</h2>
         <p>
-          Your own GitHub Actions runner, inside a workflow you commit. It checks out your code, runs the open-source {N} Action with <b>your</b> Claude subscription or Anthropic key, and sends back only the result (diagnosis, draft reply, file names, the PR link). See <Link href="/docs/security">Security and data</Link>.
+          Your own GitHub Actions runner, inside a workflow you commit. It checks out your code, runs the open-source {N} Action with <b>your</b> Anthropic API key (or Claude subscription token), and sends back only the result (diagnosis, draft reply, file names, the PR link). See <Link href="/docs/security">Security and data</Link>.
         </p>
         <h2>Webhooks</h2>
         <p>The app receives installation changes, workflow run results and pull request status. Each webhook is verified by signature.</p>
@@ -167,11 +167,169 @@ export const DOCS: DocPage[] = [
           <li>
             Put the URL in the <code>FIXLOOP_DATABASE_URL</code> secret: <code>postgresql://support_readonly:PASSWORD@HOST:5432/your_db?sslmode=require</code>.
           </li>
-          <li>GitHub-hosted runners connect from the public internet. A database only reachable inside a private network (e.g. a VPC) won&apos;t work yet.</li>
+          <li>
+            GitHub-hosted runners connect from the public internet. For a database only reachable inside your network, see <Link href="/docs/private-database">Private databases</Link>.
+          </li>
         </ul>
         <p>
           On top of this user, every query is checked (one plain <code>SELECT</code>, no side-effect functions, no system schemas), runs inside a read-only transaction with a timeout, and returns at most <code>row_limit</code> rows. Password, token, key and card columns are hidden from the agent automatically.
         </p>
+      </>
+    ),
+  },
+  {
+    slug: "private-database",
+    title: "Private databases",
+    summary: "Databases only reachable inside your network (VPC, on-premises).",
+    body: (
+      <>
+        <p>Pick one. Both keep the database password inside your network.</p>
+        <h2>Option A: your own runner</h2>
+        <ol>
+          <li>Start a GitHub self-hosted runner on a machine that can reach the database (GitHub: Settings, Actions, Runners, New self-hosted runner). Give it a label, e.g. <code>fixloop</code>.</li>
+          <li>Run <code>npx fixloop runner</code>, or set the repository variable <code>FIXLOOP_RUNS_ON</code> to <code>[&quot;self-hosted&quot;,&quot;fixloop&quot;]</code>.</li>
+          <li>Keep <code>FIXLOOP_DATABASE_URL</code> as a normal <code>postgresql://</code> URL with the private host name.</li>
+        </ol>
+        <p>Use a dedicated machine or container: the runner also checks out your code.</p>
+        <h2>Option B: the {N} connector</h2>
+        <p>A small container next to the database. GitHub&apos;s own runners call it over HTTPS with a token; it checks each query again and runs it read-only.</p>
+        <ol>
+          <li>Build it from the open-source Action repo: <code>docker build -f connector/Dockerfile -t fixloop-connector .</code></li>
+          <li>Make a token: <code>openssl rand -hex 32</code>.</li>
+          <li>
+            Run it inside your network with:
+            <Code>{`DATABASE_URL=postgresql://support_readonly:PASSWORD@db.internal:5432/app
+CONNECTOR_TOKEN=<the token>
+SCHEMAS=public                # the most it will ever read
+ALLOWED_TABLES=               # optional: only these tables
+REDACT_COLUMNS=users.email    # optional: always hidden
+ROW_LIMIT=200
+STATEMENT_TIMEOUT_MS=10000
+PORT=8080
+# HTTPS: put it behind your load balancer, or set TLS_CERT_FILE and TLS_KEY_FILE`}</Code>
+          </li>
+          <li>Expose only that HTTPS port, e.g. at <code>https://fixloop-db.example.com</code>. The database itself stays private.</li>
+          <li>Set <code>FIXLOOP_DATABASE_URL</code> to <code>https://fixloop:TOKEN@fixloop-db.example.com</code>. A system&apos;s other databases (<code>FIXLOOP_DB_&lt;NAME&gt;</code>) can use their own connectors.</li>
+          <li>Run the connection test on the Setup page.</li>
+        </ol>
+        <p>
+          Still use a <Link href="/docs/read-only-postgres">read-only database user</Link>. The connector logs each query (text and row count, never rows) to its output, refuses anything but one plain <code>SELECT</code>, allows 120 requests a minute by default, and requests can only narrow its limits.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "log-search",
+    title: "Log and error search",
+    summary: "Let investigations search Sentry, Datadog, CloudWatch or Grafana Loki.",
+    body: (
+      <>
+        <ol>
+          <li>
+            Add read-only keys as secrets in the investigation-home repo:
+            <ul>
+              <li>Sentry: <code>SENTRY_AUTH_TOKEN</code> (scopes <code>event:read</code>, <code>project:read</code>).</li>
+              <li>Datadog: <code>DATADOG_API_KEY</code> and <code>DATADOG_APP_KEY</code> (scope <code>logs_read_data</code>).</li>
+              <li>CloudWatch: <code>FIXLOOP_AWS_ACCESS_KEY_ID</code> and <code>FIXLOOP_AWS_SECRET_ACCESS_KEY</code> for an IAM user allowed only <code>logs:FilterLogEvents</code> on your log groups.</li>
+              <li>Grafana Loki: <code>LOKI_TOKEN</code> (Grafana Cloud: <code>user-id:token</code>).</li>
+            </ul>
+          </li>
+          <li>Copy the workflow from Setup again: it passes these secrets as <code>log-secrets</code> to investigate jobs only.</li>
+          <li>
+            Say which sources to use in <code>.fixloop.yml</code>:
+            <Code>{`logs:
+  lookback_hours: 24          # never searches further back (max 168)
+  sentry: { org: acme, projects: [api] }
+  datadog: { site: datadoghq.com, query: "service:api" }
+  cloudwatch: { region: eu-west-1, log_groups: [/aws/lambda/api] }
+  loki: { url: "https://logs-prod-012.grafana.net", selector: '{app="api"}' }`}</Code>
+          </li>
+        </ol>
+        <p>
+          Each search gets an id (<code>l1</code>, <code>l2</code>…) that facts must cite, like SQL queries. {N} receives the search text and result count; log lines only if the agent quotes them in its findings. Secrets in results are masked. Fix jobs never get log keys.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "whatsapp",
+    title: "WhatsApp",
+    summary: `Customers message ${N}'s WhatsApp number through your support link.`,
+    body: (
+      <>
+        <ol>
+          <li>Integrations, WhatsApp: click <b>Turn on WhatsApp</b>.</li>
+          <li>Copy your support link and put it where customers look for help (site, app, emails). Opening it starts a chat with your team.</li>
+        </ol>
+        <ul>
+          <li>Each customer writes one-to-one. Their phone number tells you who they are; set their client in People once.</li>
+          <li>Replies are possible only within 24 hours of the customer&apos;s last message (a WhatsApp rule). The issue page shows the time left.</li>
+          <li>
+            <b>Listen only</b>: {N} sends one &quot;we got your message&quot;, and your team replies from its usual channel.
+          </li>
+          <li>Group chats aren&apos;t possible on this number. Use Telegram or Slack for a group per client.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    slug: "slack",
+    title: "Slack",
+    summary: "Customer channels (Slack Connect) and a team channel for approvals.",
+    body: (
+      <>
+        <ol>
+          <li>Integrations, Slack: copy the app manifest. In Slack: api.slack.com/apps, Create New App, From a manifest, paste it, then Install to Workspace.</li>
+          <li>Paste the Bot User OAuth Token (<code>xoxb-…</code>) and the Signing Secret (Basic Information) into {N}.</li>
+          <li>Invite the bot to each channel: <code>/invite @YourApp</code>. Shared Slack Connect channels work the same way.</li>
+          <li>In {N}, set each channel to a client, <b>Customers</b>, or <b>Our team channel</b>. The team channel gets the Approve, Edit and Discard buttons.</li>
+        </ol>
+        <p>Only teammates whose Slack email matches their {N} login, and whose role can reply, can approve from Slack.</p>
+      </>
+    ),
+  },
+  {
+    slug: "helpdesks",
+    title: "Zendesk, Intercom, Freshdesk, HubSpot",
+    summary: "Investigate helpdesk tickets and add the findings as a private note.",
+    body: (
+      <>
+        <ol>
+          <li>
+            Integrations, Helpdesk: choose yours and paste a key:
+            <ul>
+              <li>Zendesk: subdomain, agent email and API token.</li>
+              <li>Freshdesk: domain and API key.</li>
+              <li>Intercom: access token and the app&apos;s client secret.</li>
+              <li>HubSpot: a private app token with the tickets scope.</li>
+            </ul>
+          </li>
+          <li>Copy the webhook URL and secret {N} shows (once) and follow the steps shown under it, in your helpdesk.</li>
+        </ol>
+        <p>
+          Approving a draft adds it to the ticket as a <b>private note</b> for your agent to send; {N} doesn&apos;t reply to the customer directly. With &quot;Add the private note as soon as the investigation finishes&quot; on, the note is added as soon as the investigation finishes.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "issue-trackers",
+    title: "Linear, Jira, GitHub Issues",
+    summary: "Turn an issue into a ticket and hear back when the fix is live.",
+    body: (
+      <>
+        <ol>
+          <li>
+            Integrations, Issue tracker:
+            <ul>
+              <li>Linear: a personal API key and the team.</li>
+              <li>Jira Cloud: site (<code>acme.atlassian.net</code>), email, API token, project key.</li>
+              <li>GitHub Issues: pick a connected repo. Your GitHub App needs Issues read and write.</li>
+            </ul>
+          </li>
+          <li>On an issue, click <b>Create in Linear</b> (or Jira, GitHub Issues). The ticket gets the summary, findings and a link back.</li>
+        </ol>
+        <p>When the fix is deployed, {N} comments on the ticket.</p>
       </>
     ),
   },
@@ -205,6 +363,57 @@ export const DOCS: DocPage[] = [
         </ul>
         <h2>Your data</h2>
         <p>Owners can delete the workspace in Settings: every conversation, job, draft and log entry is deleted, the Telegram webhook is removed and the GitHub App is uninstalled. PRs already opened stay in your repos.</p>
+        <p>
+          See <Link href="/docs/data-flow">Where your data goes</Link> for retention, masking, roles and the audit log.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "data-flow",
+    title: "Where your data goes",
+    summary: "What stays in GitHub, what we store, what Anthropic sees; retention, masking, roles and the audit log.",
+    body: (
+      <>
+        <h2>Stays in your GitHub</h2>
+        <ul>
+          <li>Your source code. It is checked out and read only inside your own GitHub Actions runner.</li>
+          <li>Your database URL, your Anthropic API key (or Claude token) and any hub token. They are GitHub secrets; {N} never receives them.</li>
+          <li>Query result rows, unless you turn on <code>share_query_results</code>.</li>
+        </ul>
+        <h2>Stored by {N}</h2>
+        <ul>
+          <li>Support messages from your Telegram chats, with card numbers (and, if you choose, emails and phone numbers) masked before they are saved.</li>
+          <li>Issues: summary, status, timings, links to pull requests.</li>
+          <li>What jobs send back: diagnosis, draft reply, facts with evidence references, SQL text and row counts, changed file names. All size-limited and scanned for secrets.</li>
+          <li>Your clients, people directory, knowledge articles and playbooks.</li>
+          <li>The audit log: who changed what, and when. Never message text or secrets.</li>
+        </ul>
+        <h2>Seen by Anthropic</h2>
+        <ul>
+          <li><b>Investigations and fixes</b> run on your own Anthropic API key in your runner: the prompt, the code it reads and the query results go from your runner to Anthropic under your own account and terms.</li>
+          <li><b>Triage</b> (category, severity, one-line summary) uses {N}&apos;s key and sees the message text only, after masking.</li>
+        </ul>
+        <h2>Retention</h2>
+        <p>
+          In Settings, Data and privacy, set how many days to keep conversations (7 or more). Every hour, older chat messages, sent or discarded drafts, team group cards, job logs, and the instructions and results stored on finished jobs are deleted.
+          Issues, their timings and PR links, knowledge and the audit log stay, so metrics keep working. Empty means keep everything until you delete the workspace.
+        </p>
+        <h2>Masking</h2>
+        <p>
+          Card numbers that pass the card checksum are stored as &quot;card ending 4242&quot; (on by default). Emails and phone numbers can be masked too; leave that off if investigations need to look customers up by email. Masking happens when a message arrives, so the original is never stored and the AI never sees it.
+        </p>
+        <h2>Roles</h2>
+        <ul>
+          <li><b>Owner</b>: everything, including adding owners and deleting the workspace.</li>
+          <li><b>Admin</b>: everything except adding owners and deleting the workspace.</li>
+          <li><b>Support agent</b>: replies, issues, investigations, clients and people, knowledge.</li>
+          <li><b>Developer</b>: issues, investigations, fixes, repositories, systems, knowledge.</li>
+          <li><b>Viewer</b>: can look, can&apos;t change anything.</li>
+        </ul>
+        <p>The Approve, Edit and Discard buttons in your Telegram team group follow the same roles.</p>
+        <h2>Audit log</h2>
+        <p>Owners and admins can download it as CSV or JSON in Settings, Data and privacy.</p>
       </>
     ),
   },
@@ -215,7 +424,7 @@ export const DOCS: DocPage[] = [
     body: (
       <>
         <h3>Who pays for the AI usage?</h3>
-        <p>Investigations and fixes run on your own Claude subscription (Pro, Max, Team or Enterprise) or your own Anthropic API key, so you pay Anthropic directly. On a subscription they count against the usage limits of whoever made the token. Triage runs on {N}&apos;s key.</p>
+        <p>Investigations and fixes run on your own Anthropic API key, so you pay Anthropic directly and see the spend in your own console. A Claude subscription token also works, but using it in a paid product needs Anthropic&apos;s written approval, and runs count against the usage limits of whoever made the token. If both are set, the API key is used. Triage runs on {N}&apos;s key.</p>
         <h3>Can a customer message make the agent do something harmful?</h3>
         <p>Messages are data only. They can&apos;t add tools, run commands, skip approval or reach other repos. The worst case is a wrong draft, which a person reviews before sending.</p>
         <h3>We have several repos. Does a fix span them?</h3>

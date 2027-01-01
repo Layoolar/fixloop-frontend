@@ -1,15 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { api, errorMessage, type ChatSummary, type Client, type Contact, type WorkspaceInfo } from "@/lib/api";
+import { api, can, errorMessage, type ChatSummary, type Client, type Contact, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { ChatSettings, PersonEditor } from "@/components/people";
+import { CopyButton } from "@/components/CopyButton";
 import { Button, Card, Empty, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 export default function ClientsPage() {
   const me = useMe();
-  const isOwner = me?.role === "owner";
+  const isOwner = can(me, "settings");
   const clients = useApi<{ clients: Client[] }>("/directory/clients");
   const chats = useApi<{ conversations: ChatSummary[] }>("/directory/conversations?type=group", 20000);
   const people = useApi<{ contacts: Contact[] }>("/directory/contacts");
@@ -89,6 +90,23 @@ export default function ClientsPage() {
                       {c.externalRef ? `ID in your database: ${c.externalRef}` : "No database ID"} · {c.chats ?? 0} chat(s) · {c.people ?? 0} person(s)
                     </p>
                   </div>
+                  <label className="flex items-center gap-1 text-xs text-zinc-600" title="Instant 'we got this' reply when a new issue comes in">
+                    Acknowledge
+                    <select
+                      className="rounded border border-zinc-300 bg-white px-1 py-0.5 text-xs"
+                      value={c.ackEnabled === null ? "default" : c.ackEnabled ? "on" : "off"}
+                      disabled={busy}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        void run(() => api(`/directory/clients/${c.id}`, { method: "PATCH", body: { ackEnabled: v === "default" ? null : v === "on" } }), "Saved.");
+                      }}
+                    >
+                      <option value="default">Workspace setting ({ws.data?.workspace.ackEnabled === false ? "off" : "on"})</option>
+                      <option value="on">On</option>
+                      <option value="off">Off</option>
+                    </select>
+                  </label>
+                  <InviteLink client={c} />
                   <Button
                     variant="ghost"
                     disabled={busy}
@@ -148,7 +166,35 @@ export default function ClientsPage() {
             <Button type="submit" variant="secondary" disabled={!isOwner || busy}>
               Save
             </Button>
-            {!isOwner && <span className="ml-2 text-xs text-zinc-500">Only owners can change this.</span>}
+            {!isOwner && <span className="ml-2 text-xs text-zinc-500">Only owners and admins can change this.</span>}
+          </div>
+        </form>
+      </Card>
+
+      <Card title="How to recognise a person">
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e: FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const hint = String(new FormData(e.currentTarget).get("idhint") ?? "").trim();
+            void run(() => api("/workspace", { method: "PATCH", body: { identityLookupHint: hint || null } }), "Saved.");
+          }}
+        >
+          <p className="text-sm text-zinc-600">
+            If your database stores people&apos;s Telegram details, say where. The agent then suggests who wrote in, and you confirm with one click.
+          </p>
+          <input
+            name="idhint"
+            defaultValue={ws.data.workspace.identityLookupHint ?? ""}
+            maxLength={500}
+            disabled={!isOwner}
+            placeholder="e.g. customers.telegram_username matches the Telegram username"
+            className={inputClass}
+          />
+          <div>
+            <Button type="submit" variant="secondary" disabled={!isOwner || busy}>
+              Save
+            </Button>
           </div>
         </form>
       </Card>
@@ -164,6 +210,42 @@ export default function ClientsPage() {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** A link the client's owner shares with their team: whoever opens it counts as this client's staff (7 days). */
+function InviteLink({ client }: { client: Client }) {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  async function make() {
+    setError("");
+    try {
+      setLink((await api<{ url: string }>(`/directory/clients/${client.id}/invite-link`, { method: "POST", body: {} })).url);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+  async function turnOff() {
+    if (!window.confirm(`Turn off every invite link for ${client.name}? People already linked stay linked.`)) return;
+    await api(`/directory/clients/${client.id}/invite-links`, { method: "DELETE" }).catch((err) => setError(errorMessage(err)));
+    setLink("");
+  }
+  return (
+    <div className="ml-auto flex flex-col items-end gap-1 text-xs">
+      {link ? (
+        <span className="flex items-center gap-1">
+          <code className="max-w-56 truncate">{link}</code> <CopyButton text={link} />
+          <button type="button" className="text-zinc-500 underline" onClick={turnOff}>
+            Turn off
+          </button>
+        </span>
+      ) : (
+        <button type="button" className="text-zinc-600 underline" onClick={make} title="Share with their team: whoever opens it within 7 days counts as their staff">
+          Invite link for their team
+        </button>
+      )}
+      <ErrorText>{error}</ErrorText>
     </div>
   );
 }

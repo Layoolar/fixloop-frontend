@@ -356,14 +356,16 @@ export function WorkflowInstructions({ template, file }: { template: string; fil
           Add one Claude secret. We never see it.
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>
-              <b>Use your Claude subscription</b> (Pro, Max, Team or Enterprise): run <code>claude setup-token</code> in your terminal and save the token as{" "}
-              <code>CLAUDE_CODE_OAUTH_TOKEN</code> <CopyButton text="CLAUDE_CODE_OAUTH_TOKEN" />. Runs count against the usage limits of whoever made the token. It lasts one year.
+              <b>Your Anthropic API key</b> (recommended: you own the spend): save it as <code>ANTHROPIC_API_KEY</code> <CopyButton text="ANTHROPIC_API_KEY" /> (an organization
+              secret covers every repo).
             </li>
             <li>
-              <b>Or use an API key</b>: save it as <code>ANTHROPIC_API_KEY</code> <CopyButton text="ANTHROPIC_API_KEY" /> (an organization secret covers every repo).
+              <b>Or a Claude subscription token</b> <span className="rounded bg-amber-50 px-1 text-xs text-amber-800">needs Anthropic&apos;s approval</span>: run{" "}
+              <code>claude setup-token</code> and save the token as <code>CLAUDE_CODE_OAUTH_TOKEN</code> <CopyButton text="CLAUDE_CODE_OAUTH_TOKEN" />. Using it in a paid
+              product needs Anthropic&apos;s written approval. Runs count against the usage limits of whoever made the token. It lasts one year.
             </li>
           </ul>
-          If both are set, the subscription token is used.
+          If both are set, the API key is used.
         </li>
         <li>
           In the investigation-home repo only, add <code>FIXLOOP_DATABASE_URL</code> <CopyButton text="FIXLOOP_DATABASE_URL" />: a <b>read-only</b> Postgres user (SQL below).

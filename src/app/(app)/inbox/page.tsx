@@ -73,6 +73,8 @@ function Inbox() {
                     <Badge value={i.status} />
                     {i.severity && <Badge value={i.severity} />}
                     {i.pendingDrafts > 0 && <Badge value="draft" label="draft ready" />}
+                    {i.reporters > 1 && <Badge value="high" label={`${i.reporters} reporters`} />}
+                    {i.duplicateOfId && <Badge value="closed" label="joined another issue" />}
                   </div>
                   <p className="mt-0.5 truncate text-sm text-zinc-700">{i.summary ?? (i.triageStatus === "pending" ? "Triaging…" : "No summary")}</p>
                   {i.lastMessage && (

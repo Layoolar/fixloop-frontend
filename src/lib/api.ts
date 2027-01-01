@@ -43,9 +43,23 @@ export const errorMessage = (err: unknown) => (err instanceof Error ? err.messag
 
 export type IssueStatus = "open" | "investigating" | "awaiting_approval" | "replied" | "fix_in_progress" | "pr_opened" | "resolved" | "closed";
 
+export type Role = "owner" | "admin" | "agent" | "developer" | "viewer";
+export type Capability = "settings" | "members" | "integrations" | "repos" | "systems" | "reply" | "triage" | "investigate" | "fix" | "directory" | "knowledge" | "audit";
+export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", agent: "Support agent", developer: "Developer", viewer: "Viewer" };
+export const ROLE_HINT: Record<Role, string> = {
+  owner: "Everything, including adding owners and deleting the workspace",
+  admin: "Everything except adding owners and deleting the workspace",
+  agent: "Replies, issues, investigations, clients and people, knowledge",
+  developer: "Issues, investigations, fixes, repositories, systems, knowledge",
+  viewer: "Can look, can't change anything",
+};
+/** Whether the signed-in member's role allows this. The API checks it too. */
+export const can = (me: Me | null | undefined, cap: Capability) => !!me?.can?.includes(cap);
+
 export interface Me {
   user: { id: string; email: string; name: string | null };
-  role: "owner" | "member";
+  role: Role;
+  can: Capability[];
   workspace: { id: string; name: string; autoInvestigate: boolean };
 }
 
@@ -63,6 +77,10 @@ export interface IssueListItem {
   source: string;
   lastMessage: { text: string; direction: string; senderName: string | null } | null;
   pendingDrafts: number;
+  /** This issue and the reports that joined it. */
+  reporters: number;
+  duplicateOfId: string | null;
+  fixedAt: string | null;
   updatedAt: string;
 }
 
@@ -79,8 +97,16 @@ export interface Task {
   issueSummary?: string | null;
   runUrl?: string | null;
   pr: { number: number; url: string; branch: string; status: "open" | "closed" | "merged" | "not_created" } | null;
+  /** Every PR of a fix, in merge order. A fix across several repos has more than one. */
+  changeSet?: ChangeSet | null;
   createdAt: string;
   finishedAt: string | null;
+}
+
+export interface ChangeSet {
+  pullRequests: Array<{ repository: string; number: number; url: string; branch: string; mergeOrder: number; status: "open" | "closed" | "merged" | "not_created"; mergedAt?: string | null; deployedAt?: string | null }>;
+  merged: number;
+  total: number;
 }
 
 export interface FailureHelp {
@@ -141,6 +167,15 @@ export interface Integrations {
   /** Set when this server offers the Fixloop bot. */
   sharedBot: { username: string } | null;
   github: Array<{ id: string; accountLogin: string; accountType: string; status: string; createdAt: string }>;
+  /** Your own Telegram account, linked so you can approve from the team group. */
+  me: { linked: boolean; username?: string | null; displayName?: string | null };
+}
+
+export interface TelegramMeLink {
+  link: string;
+  command: string;
+  botUsername: string;
+  expiresAt: string;
 }
 
 export interface ReposResponse {
@@ -150,8 +185,27 @@ export interface ReposResponse {
 }
 
 export interface WorkspaceInfo {
-  workspace: { id: string; name: string; autoInvestigate: boolean; clientScopeHint: string | null };
-  members: Array<{ id: string; email: string; name: string | null; role: "owner" | "member" }>;
+  workspace: {
+    id: string;
+    name: string;
+    autoInvestigate: boolean;
+    clientScopeHint: string | null;
+    identityLookupHint: string | null;
+    ackEnabled: boolean;
+    ackText: string | null;
+    defaultAckText: string;
+    deploySignal: "merge" | "deployment" | "release";
+    deployEnvironment: string;
+    fixedNoticeText: string | null;
+    defaultFixedNoticeText: string;
+    weeklySummary: boolean;
+    slaMinutes: number | null;
+    styleNotes: string | null;
+    retentionDays: number | null;
+    piiRedactCards: boolean;
+    piiRedactContacts: boolean;
+  };
+  members: Array<{ id: string; email: string; name: string | null; role: Role; telegramLinked: boolean }>;
 }
 
 export interface FixResult {
@@ -161,22 +215,39 @@ export interface FixResult {
   tests: { status: "passed" | "failed" | "not_run" | "timed_out" | "not_configured"; command: string | null; output_excerpt: string | null };
   pr: { number: number; url: string; branch: string; draft: boolean } | null;
   violations?: string[];
+  /** Changed files that define an API shape other services rely on. */
+  contract_changes?: string[];
 }
 
 export interface Draft {
   id: string;
   taskId: string | null;
+  /** fixed_notice: "it's fixed", sent to each reporter once the fix is live. */
+  kind: "reply" | "fixed_notice";
+  /** The team changed what the agent wrote. */
+  edited: boolean;
   body: string;
   status: "draft" | "approved" | "sent" | "discarded" | "send_failed";
   sendError: string | null;
   sentAt: string | null;
   createdAt: string;
+  updatedAt: string;
+  /** The reply held until a support agent confirms who the reporter is. */
+  ifVerified: { body: string } | null;
+  /** Who the investigation thinks the reporter is (the held reply is for the first one). */
+  identityCandidates: IdentityCandidate[];
+}
+
+export interface IdentityCandidate {
+  customer_ref: string;
+  name: string | null;
+  reason: string;
 }
 
 export interface Investigation {
   status: string;
   diagnosis: string;
-  facts: Array<{ statement: string; evidence: Array<{ type: "sql" | "code"; ref: string }> }>;
+  facts: Array<{ statement: string; evidence: Array<{ type: "sql" | "code" | "log"; ref: string }> }>;
   hypotheses: string[];
   draft_reply: string;
   confidence: number;
@@ -184,6 +255,7 @@ export interface Investigation {
   suggested_fix_repo: string | null;
   identity_verified: boolean;
   queries: Array<{ id: string; sql: string; row_count: number; duration_ms: number; error?: string | null }>;
+  log_queries?: Array<{ id: string; source: string; query: string; count: number; duration_ms: number; error?: string | null }>;
   files_examined: string[];
 }
 
@@ -198,6 +270,14 @@ export interface IssueDetail {
     triageStatus: string;
     suggestedRepoId: string | null;
     targetRepoId: string | null;
+    systemId?: string | null;
+    duplicateOf: { id: string; summary: string | null; status: IssueStatus } | null;
+    duplicates: Array<{ id: string; summary: string | null; status: IssueStatus; from: string | null; createdAt: string }>;
+    reporters: number;
+    firstReplyAt: string | null;
+    resolvedAt: string | null;
+    fixedAt: string | null;
+    ticket: { kind: "linear" | "jira" | "github"; ref: string; url: string } | null;
     createdAt: string;
   };
   conversation: {
@@ -208,8 +288,14 @@ export interface IssueDetail {
     audience: "customer" | "internal";
     client: { id: string; name: string } | null;
     endUserName: string | null;
-    bot: string;
+    bot: string | null;
     botActive: boolean;
+    /** Helpdesk ticket: approving posts a private note; the team replies from the helpdesk. */
+    noteOnly?: boolean;
+    /** WhatsApp listen-only: replies go out from another channel. */
+    listenOnly?: boolean;
+    /** WhatsApp: free-form replies only until 24 hours after the customer's last message. */
+    replyWindowEndsAt?: string | null;
     messages: Array<{ id: string; direction: "inbound" | "outbound"; text: string; sentAt: string; senderName: string | null; senderRef: string | null }>;
   };
   trust: { level: TrustLevel; client: { name: string; ref: string | null } | null; customerRef: string | null; sharing: string };
@@ -226,6 +312,8 @@ export interface Client {
   id: string;
   name: string;
   externalRef: string | null;
+  /** Instant acknowledgement in this client's chats; null follows the workspace. */
+  ackEnabled: boolean | null;
   chats?: number;
   people?: number;
 }
@@ -245,6 +333,7 @@ export interface Contact {
 
 export interface ChatSummary {
   id: string;
+  source?: string;
   chatType: "private" | "group";
   title: string | null;
   audience: "customer" | "internal";
@@ -262,4 +351,87 @@ export interface Repo {
   enabled: boolean;
   workflowStatus: "unknown" | "missing" | "present";
   lastCheckedAt: string | null;
+}
+
+export type HubAccess = "none" | "github_app" | "token";
+
+/** A product made of several repos (and databases) that one investigation can look across. */
+export interface System {
+  id: string;
+  name: string;
+  description: string | null;
+  hubRepoId: string | null;
+  hubAccess: HubAccess;
+  repositories: Array<{ id: string; fullName: string; description: string | null; workflowStatus: Repo["workflowStatus"] }>;
+  databases: Array<{ name: string; description: string | null; secret: string }>;
+  serviceMap: { edges: Array<{ from: string; to: string; via?: string | null }> };
+  createdAt: string;
+}
+
+export interface Metrics {
+  days: number;
+  issues: number;
+  firstReplyMinutes: number | null;
+  resolutionHours: number | null;
+  resolved: number;
+  investigations: number;
+  drafts: { sent: number; unchanged: number; edited: number; manual: number };
+  pullRequests: { opened: number; merged: number };
+  fixesLive: number;
+  hoursSaved: number | null;
+}
+
+export interface KnowledgeArticle {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  updatedAt: string;
+}
+
+export interface Playbook {
+  id: string;
+  name: string;
+  categories: string[];
+  keywords: string[];
+  steps: string;
+  enabled: boolean;
+}
+
+// ---- Step 8: Slack, helpdesks, issue trackers ----
+
+export type HelpdeskKind = "zendesk" | "intercom" | "freshdesk" | "hubspot";
+
+export interface SlackChannel {
+  id: string;
+  name: string;
+  isPrivate: boolean;
+  isShared: boolean;
+  conversationId: string | null;
+  audience: "customer" | "internal" | null;
+  client: { id: string; name: string } | null;
+}
+
+export interface Connections {
+  slack: Array<{ id: string; teamId: string; teamName: string | null; status: string; createdAt: string }>;
+  slackManifest: Record<string, unknown>;
+  slackScopes: string[];
+  helpdesks: Array<{
+    id: string;
+    kind: HelpdeskKind;
+    label: string;
+    domain: string | null;
+    autoNote: boolean;
+    status: string;
+    webhookUrl: string;
+    setup: { steps: string[]; payload: string | null };
+    createdAt: string;
+  }>;
+  trackers: Array<{ id: string; kind: "linear" | "jira" | "github"; label: string; settings: Record<string, unknown>; status: string; createdAt: string }>;
+  whatsapp: {
+    /** This server has Fixloop's WhatsApp number set up. */
+    available: boolean;
+    number: string | null;
+    connected: { id: string; listenOnly: boolean; startCode: string; link: string | null; createdAt: string } | null;
+  };
 }

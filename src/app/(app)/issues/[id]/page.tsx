@@ -11,7 +11,7 @@ import { ChatSettings, PersonEditor, TRUST_HELP, TRUST_LABEL } from "@/component
 import { Badge, Button, Card, ErrorText, Spinner, inputClass, timeAgo } from "@/components/ui";
 
 const ACTIVE = ["created", "dispatched", "running"];
-const SOURCE_LABEL: Record<string, string> = { telegram: "Telegram", slack: "Slack", whatsapp: "WhatsApp", zendesk: "Zendesk", intercom: "Intercom", freshdesk: "Freshdesk", hubspot: "HubSpot" };
+const SOURCE_LABEL: Record<string, string> = { telegram: "Telegram", slack: "Slack", whatsapp: "WhatsApp", web: "website chat", zendesk: "Zendesk", intercom: "Intercom", freshdesk: "Freshdesk", hubspot: "HubSpot" };
 
 export default function IssuePage() {
   const { id } = useParams<{ id: string }>();

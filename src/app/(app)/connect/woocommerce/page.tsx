@@ -74,6 +74,8 @@ function ConnectShop() {
           </p>
           <ul className="list-disc pl-5 text-zinc-700">
             <li>{PRODUCT.name} can look up an order only when the customer gives details that match it.</li>
+            <li>It reads your products and the pages you choose, so answers use them.</li>
+            <li>A chat box appears on your shop. You can change its look or turn it off.</li>
             <li>It can&apos;t change anything in your shop.</li>
             <li>You approve every reply before it is sent.</li>
           </ul>

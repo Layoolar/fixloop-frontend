@@ -484,6 +484,8 @@ export interface Shop {
   pluginVersion: string | null;
   /** Products and pages read into Knowledge. */
   sync: { state: "none" | "syncing" | "done" | "stalled"; products: number; pages: number; at: string | null };
+  /** The chat box on the shop's pages. */
+  chat: { enabled: boolean; color: string; greeting: string | null; defaultGreeting: string; links: boolean };
   createdAt: string;
 }
 

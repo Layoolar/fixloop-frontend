@@ -13,13 +13,13 @@ import { Button, ErrorText, inputClass } from "./ui";
 export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; invite?: string | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [inviteInfo, setInviteInfo] = useState<{ workspaceName: string; role?: string } | null>(null);
+  const [inviteInfo, setInviteInfo] = useState<{ workspaceName: string; role?: string; purpose?: string | null } | null>(null);
   const [inviteError, setInviteError] = useState("");
 
   useEffect(() => {
     if (!invite) return;
     let cancelled = false;
-    api<{ workspaceName: string; role?: string }>(`/auth/invites/${encodeURIComponent(invite)}`).then(
+    api<{ workspaceName: string; role?: string; purpose?: string | null }>(`/auth/invites/${encodeURIComponent(invite)}`).then(
       (info) => !cancelled && setInviteInfo(info),
       (err) => !cancelled && setInviteError(errorMessage(err)),
     );
@@ -56,7 +56,9 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
   const joining = mode === "signup" && invite;
   const heading = joining
     ? inviteInfo
-      ? `Join ${inviteInfo.workspaceName} on ${PRODUCT.name}`
+      ? inviteInfo.purpose === "handoff"
+        ? `Help ${inviteInfo.workspaceName} connect their app`
+        : `Join ${inviteInfo.workspaceName} on ${PRODUCT.name}`
       : `Join a ${PRODUCT.name} workspace`
     : mode === "signup"
       ? `Create your ${PRODUCT.name} workspace`
@@ -69,7 +71,9 @@ export function AuthForm({ mode, invite = null }: { mode: "login" | "signup"; in
         <p className="mt-1 text-sm text-zinc-500">{PRODUCT.tagline}</p>
         {joining && inviteInfo?.role && (
           <p className="mt-1 text-sm text-zinc-600">
-            You join as {ROLE_LABEL[inviteInfo.role as Role] ?? inviteInfo.role}.
+            {inviteInfo.purpose === "handoff"
+              ? `About 3 minutes, no terminal. You join as a Developer and see only the technical steps.`
+              : `You join as ${ROLE_LABEL[inviteInfo.role as Role] ?? inviteInfo.role}.`}
           </p>
         )}
       </div>

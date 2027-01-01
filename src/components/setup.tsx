@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { api, errorMessage, type Repo, type SetupAction } from "@/lib/api";
+import { api, can, errorMessage, type Repo, type SetupAction } from "@/lib/api";
+import { useMe } from "@/components/AppShell";
 import { PRODUCT } from "@/lib/product";
 import { Button, ErrorText } from "@/components/ui";
 
@@ -147,21 +148,72 @@ export function ActionButton({
 }
 
 /** Until invite links ship (Phase 23): copy a message with the setup link for a developer. */
+/**
+ * "Send to my developer": a one-time invite (Developer role, 7 days) shared by WhatsApp, email or
+ * Slack. People who can't invite (e.g. support agents) get a message with the Setup link instead.
+ */
 export function SendToDeveloper() {
+  const me = useMe();
+  const [share, setShare] = useState<{ url: string; message: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const text = `Could you help me finish setting up ${PRODUCT.name}? It takes about 3 minutes and needs no terminal: ${typeof window === "undefined" ? "" : `${window.location.origin}/setup`}`;
+  const canInvite = can(me, "members");
+
+  async function open() {
+    setBusy(true);
+    setError("");
+    try {
+      if (canInvite) {
+        const r = await api<{ url: string; message: string }>("/workspace/handoff", { method: "POST", body: {} });
+        setShare({ url: r.url, message: r.message });
+      } else {
+        setShare({ url: `${window.location.origin}/setup`, message: `Could you help me finish setting up ${PRODUCT.name}? It takes about 3 minutes and needs no terminal:` });
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!share) {
+    return (
+      <div className="flex flex-col gap-1">
+        <button type="button" disabled={busy} onClick={open} className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-base font-medium hover:bg-zinc-100 disabled:opacity-50">
+          {busy ? "Making a link…" : "Send to my developer"}
+        </button>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    );
+  }
+  const full = `${share.message} ${share.url}`;
+  const btn = "rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-100";
   return (
-    <button
-      type="button"
-      className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-base font-medium hover:bg-zinc-100"
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      }}
-    >
-      {copied ? "Message copied. Send it to your developer" : "Send to my developer"}
-    </button>
+    <div className="flex w-full flex-col gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+      <p className="text-sm font-medium">Send this to your developer</p>
+      <p className="break-all text-sm text-zinc-600">{full}</p>
+      <div className="flex flex-wrap gap-2">
+        <a className={btn} href={`https://wa.me/?text=${encodeURIComponent(full)}`} target="_blank" rel="noreferrer">
+          WhatsApp ↗
+        </a>
+        <a className={btn} href={`mailto:?subject=${encodeURIComponent(`Help me connect our app to ${PRODUCT.name}`)}&body=${encodeURIComponent(full)}`}>
+          Email
+        </a>
+        <button
+          type="button"
+          className={btn}
+          onClick={async () => {
+            await navigator.clipboard.writeText(full);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
+          }}
+        >
+          {copied ? "Copied" : "Copy for Slack or anywhere"}
+        </button>
+      </div>
+      {canInvite && <p className="text-xs text-zinc-500">The link works once and expires in 7 days. Your developer joins as a Developer and sees only the technical steps.</p>}
+    </div>
   );
 }
 

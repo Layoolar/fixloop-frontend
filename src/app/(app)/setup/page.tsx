@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
-import { api, errorMessage, type Connections, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type WorkspaceInfo } from "@/lib/api";
+import { api, can, errorMessage, type Connections, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PRODUCT } from "@/lib/product";
 import { CopyButton } from "@/components/CopyButton";
@@ -18,6 +18,8 @@ import {
   ProblemBox,
   SendToDeveloper,
 } from "@/components/setup";
+import { useMe } from "@/components/AppShell";
+import { ProgressLink } from "@/components/progress";
 import { ChannelTiles, KnowledgeImport, LiveScreen, supportLinks, TryIt } from "@/components/level1";
 import { Button, ErrorText, Spinner } from "@/components/ui";
 
@@ -83,6 +85,7 @@ export default function SetupPage() {
   const repoQuery = useApi<ReposResponse>("/github/repositories", 10000);
   const ws = useApi<WorkspaceInfo>("/workspace");
   const conns = useApi<Connections>("/connections", 10000);
+  const me = useMe();
   const [picked, setPicked] = useState<Key | null>(null);
   // The step shown first stays on screen when it finishes, so nobody is pulled away mid-task;
   // "Next" moves on.
@@ -100,7 +103,10 @@ export default function SetupPage() {
 
   const error = status.error || integ.error || repoQuery.error;
   if (!status.data || !integ.data || !repoQuery.data) return error ? <ErrorText>{error}</ErrorText> : <Spinner />;
-  const steps = status.data.steps;
+  // A developer who joined through "Send to my developer" sees only the technical steps.
+  const devView = me?.role === "developer";
+  const steps = devView ? status.data.steps.filter((s) => s.level === 2) : status.data.steps;
+  const devDone = devView && steps.every((s) => s.state === "done");
   const firstOpen = steps.find((s) => s.state !== "done")?.key ?? "connection_test";
   if (pinned === null) setPinned(firstOpen);
   const level2Open = steps.find((s) => s.level === 2 && s.state !== "done")?.key ?? "github";
@@ -114,17 +120,18 @@ export default function SetupPage() {
   const accountLogin = integ.data.github.find((g) => g.status === "active" && g.accountType === "Organization")?.accountLogin;
   const next = () => setPicked(steps[index + 1]?.key ?? null);
   const common = { home, accountLogin, onGoToStep: (k: Key) => setPicked(k), onChange: reload };
-  const showLive = status.data.live && !picked && steps.find((s) => s.key === (pinned ?? firstOpen))?.level !== 1;
+  const showLive = !devView && status.data.live && !picked && steps.find((s) => s.key === (pinned ?? firstOpen))?.level !== 1;
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Set up {PRODUCT.name}</h1>
+          <h1 className="text-xl font-semibold">{devView ? `Connect ${me?.workspace.name ?? "the"} app to ${PRODUCT.name}` : `Set up ${PRODUCT.name}`}</h1>
           <span className="text-sm text-zinc-500">
             {doneCount} of {steps.length} done
           </span>
         </div>
+        {can(me, "members") && !status.data.complete && <ProgressLink />}
         <div className="h-2 overflow-hidden rounded-full bg-zinc-200" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
           <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
         </div>
@@ -151,7 +158,12 @@ export default function SetupPage() {
       </Suspense>
       <ErrorText>{error}</ErrorText>
 
-      {showLive ? (
+      {devDone && !picked ? (
+        <section className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-6">
+          <h2 className="text-lg font-semibold text-emerald-900">All done, thank you</h2>
+          <p className="text-emerald-900">The app is connected and checked. {PRODUCT.name} can now look up orders and accounts (read-only) and suggest fixes. Let your team know.</p>
+        </section>
+      ) : showLive ? (
         <LiveScreen links={links} level2Done={status.data.complete} onConnectApp={() => setPicked(level2Open)} />
       ) : (
         <section className="flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-6">

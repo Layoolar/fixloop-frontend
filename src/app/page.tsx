@@ -83,19 +83,14 @@ function DataCard({ title, items, dark = false }: { title: string; items: string
   );
 }
 
-const INBOX = [
-  { name: "Tolu A.", text: "Payout stuck as pending", ch: "WhatsApp", active: true, waiting: true },
-  { name: "Brightway Ltd", text: "Can we add a second admin?", ch: "Slack", waiting: true },
-  { name: "Chidi O.", text: "How do I change my email?", ch: "Telegram" },
-  { name: "Mara K.", text: "Invoice for March", ch: "Zendesk" },
-];
 
-/** The hero picture: the app with one issue open. A picture, so nothing in it is a real control. */
+/** The hero picture: one issue from message to fix. A picture, so nothing in it is a real control. */
 function ProductWindow() {
   return (
     <figure className="relative min-w-0">
       <figcaption className="sr-only">
-        Example: a customer asks on WhatsApp why their payout is pending. {N} reads the code and the database, finds the cause and drafts a reply for a person to approve.
+        Example: a customer asks on WhatsApp why their payout is pending. {N} reads the code and the database, finds the line that causes it, opens a tested fix as a pull
+        request and drafts the reply. A person approves both.
       </figcaption>
       <div aria-hidden="true" className="absolute -inset-6 -z-10 rounded-[36px] bg-[radial-gradient(closest-side,rgb(18_64_224/0.18),transparent)]" />
       <div aria-hidden="true" className="overflow-hidden rounded-2xl border border-[#d9dcea] bg-white text-left text-ink shadow-window">
@@ -103,54 +98,54 @@ function ProductWindow() {
           <span className="size-2.5 rounded-full bg-[#ff5f57]" />
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
           <span className="size-2.5 rounded-full bg-[#28c840]" />
-          <span className="mx-auto rounded-md bg-white px-3 py-0.5 text-xs text-zinc-500 ring-1 ring-line">app.chattaloop.com/inbox</span>
+          <span className="mx-auto rounded-md bg-white px-3 py-0.5 text-xs text-zinc-500 ring-1 ring-line">app.chattaloop.com/issues/payout-pending</span>
         </div>
-        <div className="grid grid-cols-[52px_minmax(0,1fr)] md:grid-cols-[52px_210px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[48px_minmax(0,1fr)]">
           <div className="flex flex-col items-center gap-3 border-r border-line bg-[#f1f1f3] py-3.5">
-            <LogoMark size={26} />
+            <LogoMark size={24} />
             {[0, 1, 2, 3].map((i) => (
-              <span key={i} className={`size-7 rounded-lg ${i === 1 ? "bg-white shadow-card ring-1 ring-line" : "bg-zinc-200/70"}`} />
+              <span key={i} className={`size-6 rounded-lg ${i === 1 ? "bg-white shadow-card ring-1 ring-line" : "bg-zinc-200/70"}`} />
             ))}
-          </div>
-          <div className="hidden border-r border-line md:block">
-            <p className="px-3.5 pt-3.5 pb-2 font-display text-sm font-semibold">Inbox</p>
-            <ul>
-              {INBOX.map((m) => (
-                <li key={m.name} className={`relative border-t border-line px-3.5 py-2.5 ${m.active ? "bg-brand-soft" : ""}`}>
-                  {m.waiting && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent" />}
-                  <p className="flex justify-between text-[13px] font-semibold">
-                    {m.name} <span className="font-normal text-zinc-500">{m.ch}</span>
-                  </p>
-                  <p className="truncate text-[13px] text-zinc-600">{m.text}</p>
-                </li>
-              ))}
-            </ul>
           </div>
           <div className="flex min-w-0 flex-col gap-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-display text-[15px] font-semibold">Payout stuck as pending</p>
-              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-[#b93a12] ring-1 ring-[#ffd3c2]">Waiting for you</span>
+              <span className="text-xs text-zinc-500">Tolu A. · WhatsApp</span>
             </div>
-            <p className="max-w-[85%] self-start rounded-2xl rounded-bl-md bg-zinc-100 px-3.5 py-2.5 text-[14px] leading-snug">
+            <p className="max-w-[88%] self-start rounded-2xl rounded-bl-md bg-zinc-100 px-3.5 py-2 text-[14px] leading-snug">
               Hi, my payout has shown “pending” since this morning. Is something wrong?
             </p>
-            <div className="rounded-xl bg-ink px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-300 wrap-anywhere">
-              <p>
-                <span className="text-zinc-500">›</span> read src/payouts/webhook.ts
-              </p>
-              <p>
-                <span className="text-zinc-500">›</span> query payouts · 1 row · read-only
-              </p>
-              <p className="text-[#ffb59c]">
-                <span className="text-zinc-500">›</span> cause: retry skips “processing” payouts
-              </p>
+
+            {/* The cause, found in the customer's own code. */}
+            <div className="overflow-hidden rounded-xl border border-line">
+              <div className="flex items-center justify-between gap-2 border-b border-line bg-[#f7f7f9] px-3.5 py-2">
+                <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <IconCode width={15} height={15} className="text-brand" /> Cause found in your code
+                </p>
+                <span className="font-mono text-[12px] text-zinc-500">src/payouts/retry.ts:42</span>
+              </div>
+              <div className="bg-ink px-3.5 py-2.5 font-mono text-[12.5px] leading-relaxed [font-variant-ligatures:none] wrap-anywhere">
+                <p className="text-zinc-500">{"// retry skips payouts stuck in “processing”"}</p>
+                <p className="-mx-3.5 bg-[#3b1a1f] px-3.5 text-[#ffb4b4]">- if (p.status !== &quot;pending&quot;) continue;</p>
+                <p className="-mx-3.5 bg-[#12301f] px-3.5 text-[#a6f0c0]">+ if (![&quot;pending&quot;, &quot;processing&quot;].includes(p.status)) continue;</p>
+              </div>
             </div>
-            <div className="rounded-xl border border-[#ffc9b5] p-3.5 ring-4 ring-accent/10">
-              <p className="text-xs font-semibold text-[#b93a12]">Suggested answer</p>
-              <p className="mt-1 text-[14px] leading-snug">Your money is safe. The payout went through at the bank, but our status didn&apos;t update. We&apos;re correcting it now.</p>
-              <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-semibold">
-                <span className="rounded-lg bg-brand px-3 py-1.5 text-white">Approve &amp; send</span>
-                <span className="rounded-lg bg-zinc-100 px-3 py-1.5">Create fix</span>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-2 rounded-xl border border-line p-3.5">
+                <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <IconBranch width={15} height={15} className="text-violet-600" /> Fix ready
+                </p>
+                <p className="text-[13px] leading-snug text-zinc-600">Pull request #214 · 1 file changed</p>
+                <p className="flex flex-wrap gap-1.5 text-[12px] font-medium">
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800 ring-1 ring-emerald-200">✓ Tests passed</span>
+                  <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-600 ring-1 ring-zinc-200">You merge it</span>
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 rounded-xl border border-[#ffc9b5] p-3.5 ring-4 ring-accent/10">
+                <p className="text-[13px] font-semibold text-[#b93a12]">Reply ready</p>
+                <p className="text-[13px] leading-snug">Your money is safe. It went through at the bank; we&apos;re fixing the status now.</p>
+                <span className="self-start rounded-lg bg-brand px-3 py-1.5 text-[13px] font-semibold text-white">Approve &amp; send</span>
               </div>
             </div>
           </div>
@@ -164,17 +159,17 @@ const FLOW_ICONS = [IconMessage, IconCode, IconSpark, IconCheck];
 
 export default function LandingPage() {
   const hero = (
-    <div className={`${wrap} grid items-center gap-x-14 gap-y-14 pt-10 pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:pt-16 lg:pb-24`}>
+    <div className={`${wrap} grid items-center gap-x-14 gap-y-14 pt-10 pb-20 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:pt-14 lg:pb-24`}>
       <div>
         <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-line bg-white/80 px-3 py-1 text-sm font-medium text-brand">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" /> Free during early access
         </p>
-        <h1 className="text-balance text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
+        <h1 className="text-balance text-[clamp(2.4rem,4.6vw,3.4rem)] font-semibold leading-[1.03] tracking-[-0.04em]">
           AI support that answers your customers and finds what broke
         </h1>
         <p className="mt-6 max-w-[540px] text-xl leading-normal text-zinc-600">
-          {N} answers customers on WhatsApp, Telegram and Slack from your website and files. Connect your app&apos;s code and it also finds the cause of account and bug
-          issues, and opens a fix. A person approves every reply.
+          {N} answers customers on WhatsApp, Telegram and Slack. When it&apos;s a bug, it finds the cause in your code and opens a tested fix. A person approves every reply
+          and every merge.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/signup" className={darkButton}>
@@ -184,7 +179,7 @@ export default function LandingPage() {
             See how it works
           </Link>
         </div>
-        <p className="mt-4 text-[15px] text-zinc-500">No card needed. Set up in about 5 minutes.</p>
+        <p className="mt-4 text-[15px] text-zinc-500">No card needed. Start answering in about 5 minutes.</p>
       </div>
       <ProductWindow />
     </div>

@@ -25,6 +25,7 @@ export const SOLUTIONS = [
   { href: "/slack", label: "Slack support" },
   { href: "/for/saas", label: "For software teams" },
   { href: "/for/agencies", label: "For B2B client support" },
+  { href: "/for/woocommerce", label: "For WooCommerce shops" },
 ] as const;
 
 function NavLink({ href, children }: { href: string; children: ReactNode }) {

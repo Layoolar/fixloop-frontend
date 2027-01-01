@@ -158,7 +158,8 @@ function WhoCard({ data, draft, onChange }: { data: IssueDetail; draft?: Draft; 
             )}
           </label>
         )}
-        {conversation.chatType === "private" && trust.level === "unverified" && (
+        {/* Visitors of a shop's chat box are anonymous, and shops have no customer ID to type in. */}
+        {conversation.chatType === "private" && trust.level === "unverified" && (conversation.source !== "web" || !!draft?.identityCandidates?.length) && (
           <WhoIsThis issueId={data.issue.id} draft={draft && draft.status !== "approved" ? draft : undefined} onChange={onChange} />
         )}
         {conversation.chatType === "private" &&
@@ -214,7 +215,7 @@ function WhoIsThis({ issueId, draft, onChange }: { issueId: string; draft?: Draf
           ))}
         </ul>
       ) : (
-        <p className="text-zinc-600">Not linked to a customer, so the draft shares no account details.</p>
+        <p className="text-zinc-600">Not linked to a customer in your database yet.</p>
       )}
       <form
         className="flex gap-2"

@@ -4,27 +4,29 @@ import Link from "next/link";
 import { DemoButton } from "@/components/polish";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api, errorMessage, uploadFile, type Connections, type Integrations, type SiteImport } from "@/lib/api";
+import { api, errorMessage, uploadFile, type Connections, type Integrations, type Shop, type SiteImport } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PRODUCT } from "@/lib/product";
 import { CopyButton } from "@/components/CopyButton";
+import { ShopDone, tryChatUrl } from "@/components/shop";
 import { Button, ErrorText, inputClass } from "@/components/ui";
 
 // Level 1 of easy setup (Easy-Setup-Plan §3): start answering without GitHub.
 // Channel tiles, "Teach Chattaloop about your product", "Try it now" and "You're live".
 
 export interface SupportLink {
-  channel: "WhatsApp" | "Telegram";
+  channel: "WhatsApp" | "Telegram" | "Chat box";
   url: string;
 }
 
 /** The links customers use to reach the team, from whatever is connected. */
-export function supportLinks(integ: Integrations, conns: Connections | null): SupportLink[] {
+export function supportLinks(integ: Integrations, conns: Connections | null, shop: Shop | null): SupportLink[] {
   const out: SupportLink[] = [];
   const wa = conns?.whatsapp.connected?.link;
   if (wa) out.push({ channel: "WhatsApp", url: wa });
   const tg = integ.telegram.find((t) => t.status === "active" && t.startLink)?.startLink;
   if (tg) out.push({ channel: "Telegram", url: tg });
+  if (shop?.chat.enabled) out.push({ channel: "Chat box", url: tryChatUrl(shop) });
   return out;
 }
 
@@ -61,8 +63,8 @@ function Tile({ title, text, done, children }: { title: string; text: string; do
   );
 }
 
-/** "Where do your customers message you?" Four big tiles; technical options stay on the Integrations page. */
-export function ChannelTiles({ integ, conns, onChange }: { integ: Integrations; conns: Connections | null; onChange: () => void }) {
+/** "Where do your customers message you?" Big tiles; technical options stay on the Integrations page. */
+export function ChannelTiles({ integ, conns, shop, onChange }: { integ: Integrations; conns: Connections | null; shop: Shop | null; onChange: () => void }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const tgActive = integ.telegram.find((t) => t.status === "active");
@@ -148,6 +150,14 @@ export function ChannelTiles({ integ, conns, onChange }: { integ: Integrations; 
             </Link>
           )}
         </Tile>
+
+        <div className="grid sm:col-span-2">
+          <Tile title="I use WooCommerce" text="Order, product and returns questions answered from your shop, and a chat box on it. You install one WordPress plugin." done={!!shop}>
+            <Link href="/setup/shop" className={shop ? "text-sm text-emerald-800 underline" : "rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700"}>
+              {shop ? "Connected. See your shop" : "Connect my shop"}
+            </Link>
+          </Tile>
+        </div>
       </div>
       <ErrorText>{error}</ErrorText>
     </div>
@@ -359,14 +369,15 @@ export function TryIt({ links, done }: { links: SupportLink[]; done: boolean }) 
 }
 
 /** "You're live": the support link to share, then the Level 2 offer. */
-export function LiveScreen({ links, onConnectApp, level2Done }: { links: SupportLink[]; onConnectApp: () => void; level2Done: boolean }) {
+export function LiveScreen({ links, shop, onConnectApp, level2Done }: { links: SupportLink[]; shop: Shop | null; onConnectApp: () => void; level2Done: boolean }) {
   return (
+    <>
     <section className="flex flex-col gap-5 rounded-lg border border-emerald-200 bg-emerald-50 p-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-emerald-900">You&apos;re live</h2>
         <p className="text-emerald-900">Customer messages arrive in your inbox with a suggested answer. You approve every answer before it&apos;s sent.</p>
       </div>
-      {links.map((l) => (
+      {links.filter((l) => l.channel !== "Chat box").map((l) => (
         <div key={l.channel} className="flex flex-wrap items-center gap-4 rounded-md bg-white p-4">
           <Qr value={l.url} size={112} label={`QR code for your ${l.channel} support link`} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -391,8 +402,8 @@ export function LiveScreen({ links, onConnectApp, level2Done }: { links: Support
       </div>
       {!level2Done && (
         <div className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-4">
-          <p className="font-medium">Want answers about orders and accounts too?</p>
-          <p className="text-sm text-zinc-600">Connect your app and {PRODUCT.name} can look up a customer&apos;s order or payment, read-only, and find bugs in your code.</p>
+          <p className="font-medium">{shop ? "Do you also have your own app?" : "Want answers about orders and accounts too?"}</p>
+          <p className="text-sm text-zinc-600">{shop && "Your shop doesn't need this. "}Connect your app and {PRODUCT.name} can look up a customer&apos;s order or payment, read-only, and find bugs in your code.</p>
           <div>
             <Button variant="secondary" onClick={onConnectApp}>
               Connect your app
@@ -401,5 +412,7 @@ export function LiveScreen({ links, onConnectApp, level2Done }: { links: Support
         </div>
       )}
     </section>
+    {shop && <ShopDone shop={shop} inbox={false} />}
+    </>
   );
 }

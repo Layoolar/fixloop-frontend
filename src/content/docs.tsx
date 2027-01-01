@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PluginSteps } from "@/components/plugin-steps";
+import { PLUGIN } from "@/lib/plugin";
 import { PRODUCT } from "@/lib/product";
 
 // Customer docs (Checklist Phase 11). Every claim here must match shipped behaviour:
@@ -18,7 +20,7 @@ export const DRAFT_DOCS: string[] = [];
 /** Sidebar and index sections, in reading order. Pages not listed here show last, without a heading. */
 const GROUPS: Array<{ title: string; slugs: string[] }> = [
   { title: "Start answering", slugs: ["getting-started", "setup-wizard", "knowledge", "quick-answers", "demo-data", "setup-helper"] },
-  { title: "Channels", slugs: ["telegram", "whatsapp", "slack", "helpdesks"] },
+  { title: "Channels", slugs: ["telegram", "whatsapp", "slack", "helpdesks", "woocommerce"] },
   { title: "Connect your app", slugs: ["send-to-developer", "connect-github", "helper-file", "claude-key", "trial-claude", "save-keys", "connection-test"] },
   { title: "Go deeper", slugs: ["go-deeper", "connect-database", "connect-supabase", "fix-pull-requests", "log-search", "issue-trackers"] },
   { title: "Help", slugs: ["connection-errors", "troubleshooting", "faq"] },
@@ -89,8 +91,8 @@ export const DOCS: DocPage[] = [
         <ol>
           <li>Create your workspace: company name, email and a password.</li>
           <li>
-            Pick where customers message you: <Link href="/docs/whatsapp">WhatsApp</Link>, <Link href="/docs/telegram">Telegram</Link>, <Link href="/docs/slack">Slack</Link> or a{" "}
-            <Link href="/docs/helpdesks">helpdesk</Link>.
+            Pick where customers message you: <Link href="/docs/whatsapp">WhatsApp</Link>, <Link href="/docs/telegram">Telegram</Link>, <Link href="/docs/slack">Slack</Link>, a{" "}
+            <Link href="/docs/helpdesks">helpdesk</Link> or your <Link href="/docs/woocommerce">WooCommerce shop</Link>.
           </li>
           <li>
             <Link href="/docs/knowledge">Teach {N} about your product</Link> from your website, files or typed questions.
@@ -99,6 +101,9 @@ export const DOCS: DocPage[] = [
         </ol>
         <p>
           This level answers general questions, like “How long does delivery take?”. See <Link href="/docs/quick-answers">Quick answers</Link>.
+        </p>
+        <p>
+          On <Link href="/docs/woocommerce">WooCommerce</Link>, it also answers order questions, and you can stop here.
         </p>
         <h2>Level 2: connect your app (often your developer)</h2>
         <p>
@@ -136,7 +141,7 @@ export const DOCS: DocPage[] = [
           </li>
         </ol>
         <p>
-          When all three are done you see <b>You’re live</b>, with your WhatsApp or Telegram support link and QR code to share.
+          When all three are done you see <b>You’re live</b>, with your WhatsApp or Telegram support link and QR code to share. With a WooCommerce shop, setup ends here.
         </p>
         <h2>Connect your app</h2>
         <ol start={4}>
@@ -441,6 +446,74 @@ export const DOCS: DocPage[] = [
         </p>
         <p>
           Want to approve each note first? In Integrations, Helpdesk, untick <b>Add the private note as soon as the investigation finishes</b>. It covers quick answers too.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "woocommerce",
+    title: "WooCommerce shop",
+    summary: "Answer order, product and returns questions from your shop, and add a chat box to it.",
+    body: (
+      <>
+        <p>You install one WordPress plugin. You don’t need a developer, GitHub or an AI key.</p>
+        <h2>Connect your shop</h2>
+        <PluginSteps />
+        <p>
+          Your shop needs {PLUGIN.needs} You need an owner or admin role in {N}.
+        </p>
+        <h2>Check that it works</h2>
+        <ol>
+          <li>
+            In {N}, open <b>Integrations, WooCommerce shop</b>. It shows how many products and pages were read. This can take a few minutes.
+          </li>
+          <li>
+            Click <b>Try it</b>. Your shop opens with the chat box. Ask a question, like a customer would.
+          </li>
+          <li>Open your inbox, read the suggested answer and approve it. It appears in the chat box.</li>
+        </ol>
+        <h2>Choose the pages it may use</h2>
+        <p>
+          In WordPress, open <b>{N}</b>. Tick pages such as shipping, returns and FAQ, then click <b>Save pages</b>. Likely pages are already ticked. Later changes to products and pages are
+          sent by themselves.
+        </p>
+        <h2>How order questions work</h2>
+        <ul>
+          <li>The customer gives the order number and the email or phone they ordered with. If something is missing, the suggested answer asks for it.</li>
+          <li>On WhatsApp, the number they write from counts as their phone.</li>
+          <li>{N} reads the status, dates, items, shipping method, tracking and total. It never reads addresses or payment details, and it can’t change anything.</li>
+          <li>
+            In WordPress, the {N} page lists every lookup from the last 30 days, under <b>Lookups</b>.
+          </li>
+        </ul>
+        <h2>Change the chat box</h2>
+        <p>
+          In <b>Integrations, WooCommerce shop</b>, set the colour and the first message, show WhatsApp and Telegram buttons, or turn the chat box off.
+        </p>
+        <h2>If something doesn’t work</h2>
+        <dl>
+          <dt>WordPress says the file isn’t a valid plugin</dt>
+          <dd>Your computer may have unzipped it, which Safari does by default. Download it with another browser and upload the .zip file.</dd>
+          <dt>Products and pages don’t arrive</dt>
+          <dd>
+            WordPress background jobs (WP-Cron) may be off. Ask your web host to turn them on, then click <b>Sync now</b>.
+          </dd>
+          <dt>It can’t reach your shop</dt>
+          <dd>
+            A security plugin or firewall may block it. Allow addresses that start with <code>/wp-json/chattaloop/</code>, then click <b>Check now</b>.
+          </dd>
+          <dt>The chat box doesn’t show</dt>
+          <dd>Clear your shop’s page cache, and check that the chat box is on.</dd>
+          <dt>It never looks up orders</dt>
+          <dd>In Settings, if emails or phone numbers are hidden from messages, orders can’t be checked. Turn that off.</dd>
+        </dl>
+        <h2>Your privacy policy</h2>
+        <p>
+          Tell your customers about the chat box. WordPress has a text you can copy: <b>Settings, Privacy, Policy Guide</b>.
+        </p>
+        <h2>Disconnect</h2>
+        <p>
+          Click <b>Disconnect</b> in {N} or in WordPress. The chat box goes away and nothing more is read from your shop.
         </p>
       </>
     ),
@@ -1135,7 +1208,9 @@ export const DOCS: DocPage[] = [
           Answers go to customers only after a person approves them. Only two short messages are automatic: a hello when someone opens your WhatsApp or Telegram link, and “we got your message”, which you can turn off in Settings.
         </p>
         <h2>Where can customers message us?</h2>
-        <p>WhatsApp, Telegram, Slack, Zendesk, Intercom, Freshdesk and HubSpot.</p>
+        <p>
+          WhatsApp, Telegram, Slack, Zendesk, Intercom, Freshdesk, HubSpot and a chat box on your <Link href="/docs/woocommerce">WooCommerce shop</Link>.
+        </p>
         <h2>Who pays for the AI?</h2>
         <p>
           Quick answers, sorting of new messages and the setup helper run on {N}’s Claude. Investigations and fixes run on <Link href="/docs/claude-key">your own Claude key</Link>, which you
@@ -1151,7 +1226,9 @@ export const DOCS: DocPage[] = [
         <h2>How long does a job take?</h2>
         <p>GitHub may need a few minutes to start, then the work takes a few more. Investigations stop at 20 minutes and fixes at 30.</p>
         <h2>Does it check who the customer is?</h2>
-        <p>No. It warns you on the suggested answer when it couldn’t confirm who is asking. Decide before you send account details.</p>
+        <p>
+          For WooCommerce orders, yes: the order number and the email or phone must match. Otherwise no. It warns you on the suggested answer when it couldn’t confirm who is asking. Decide before you send account details.
+        </p>
         <h2>Can a customer’s message make the AI do something harmful?</h2>
         <p>Messages can’t give it new tools, run commands or skip your approval. The worst case is a wrong suggestion, so read each one before approving.</p>
         <h2>Can I see exactly what runs in my GitHub?</h2>
@@ -1173,6 +1250,7 @@ export const DOCS: DocPage[] = [
           <li><b>Diagnosis, draft reply, evidence summary</b>: yes, size-limited.</li>
           <li><b>SQL text and row counts</b>: yes. <b>Rows</b>: no, unless you set <code>share_query_results: true</code>.</li>
           <li><b>Code changes</b>: file names, line counts and the PR link only.</li>
+          <li><b>Your WooCommerce shop</b>, if connected: products, the pages you choose, and one order at a time, only when the customer gives details that match it. Never addresses or payment details.</li>
         </ul>
         <h2>What {N} never sees</h2>
         <ul>
@@ -1242,13 +1320,14 @@ export const DOCS: DocPage[] = [
           <li>What jobs send back: diagnosis, draft reply, facts with evidence references, SQL text and row counts, changed file names. All size-limited and scanned for secrets.</li>
           <li>Your clients, people directory, playbooks and Knowledge, including text read from your website and files.</li>
           <li>Keys for your channels, helpdesk and issue tracker, encrypted.</li>
+          <li>From a connected <Link href="/docs/woocommerce">WooCommerce shop</Link>: products and chosen pages, kept in Knowledge. Order details are kept only as part of the suggested answer.</li>
           <li>The audit log: who changed what, and when. Never message text or secrets.</li>
         </ul>
         <h2>Seen by Anthropic</h2>
         <ul>
           <li><b>Investigations and fixes</b> run on your own Anthropic API key in your runner: the prompt, the code it reads and the query results go from your runner to Anthropic under your own account and terms. On <Link href="/docs/trial-claude">trial Claude</Link>, they go through {N}&apos;s server and Anthropic account instead; only usage counts are kept.</li>
           <li><b>Triage</b> (category, severity, one-line summary) uses {N}&apos;s key and sees the message text only, after masking.</li>
-          <li><b>Quick answers</b> use {N}&apos;s key and see the recent conversation, matching Knowledge articles, your company name and your style notes.</li>
+          <li><b>Quick answers</b> use {N}&apos;s key and see the recent conversation, matching Knowledge articles, your company name and your style notes. With a WooCommerce shop, they also see the order or products looked up for that question.</li>
           <li><b>The setup helper</b> uses {N}&apos;s key and sees your question and which setup steps are done.</li>
         </ul>
         <h2>Retention</h2>

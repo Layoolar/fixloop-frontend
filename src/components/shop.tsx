@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { api, can, errorMessage, type Shop } from "@/lib/api";
-import { PRODUCT } from "@/lib/product";
 import { useApi } from "@/lib/use-api";
 import { useMe } from "@/components/AppShell";
 import { Badge, Button, ErrorText, inputClass, Spinner, timeAgo } from "@/components/ui";
@@ -44,7 +44,10 @@ export function ShopPanel() {
   if (!shop) {
     return (
       <p className="text-sm text-zinc-600">
-        Install the {PRODUCT.name} plugin in WordPress, open <b>{PRODUCT.name}</b> in its menu and click <b>Connect to {PRODUCT.name}</b>.
+        Answer order and product questions from your shop.{" "}
+        <Link className="underline" href="/setup/shop">
+          Connect your shop
+        </Link>
       </p>
     );
   }
@@ -85,6 +88,53 @@ export function ShopPanel() {
 
 /** Opens the shop with the chat box open. */
 export const tryChatUrl = (shop: Pick<Shop, "siteUrl">) => `${shop.siteUrl}/#chattaloop`;
+
+const LINES = { ok: "✓", wait: "…", bad: "!" } as const;
+
+/** What works now for a connected shop. Shown when setup is done. */
+export function ShopDone({ shop, inbox = true }: { shop: Shop; inbox?: boolean }) {
+  const reading = shop.sync.state === "none" || shop.sync.state === "syncing";
+  const lines: Array<{ state: keyof typeof LINES; text: string }> = [
+    shop.status === "error"
+      ? { state: "bad", text: shop.lastError ?? "We couldn't reach your shop." }
+      : shop.verified
+        ? { state: "ok", text: "Order questions are answered from your shop" }
+        : { state: "wait", text: "Checking that we can reach your shop…" },
+    { state: shop.sync.state === "stalled" ? "bad" : reading ? "wait" : "ok", text: syncText(shop.sync) },
+    shop.chat.enabled ? { state: "ok", text: "The chat box is on your shop" } : { state: "bad", text: "The chat box is off" },
+  ];
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-6">
+      <p className="font-medium break-all text-emerald-900">{shop.name ?? shop.siteUrl.replace("https://", "")}</p>
+      <ul className="flex flex-col gap-2">
+        {lines.map((l) => (
+          <li key={l.text} className={`flex gap-2 ${l.state === "bad" ? "text-amber-800" : "text-emerald-900"}`}>
+            <span aria-hidden="true" className="w-4 shrink-0 text-center">
+              {LINES[l.state]}
+            </span>
+            {l.text}
+          </li>
+        ))}
+      </ul>
+      {shop.chat.enabled && <p className="text-sm text-emerald-900">Open your shop and ask a question, like a customer would. It arrives in your inbox with a suggested answer.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        {shop.chat.enabled && (
+          <a href={tryChatUrl(shop)} target="_blank" rel="noreferrer" className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700">
+            Try it on your shop ↗
+          </a>
+        )}
+        {inbox && (
+          <Link href="/inbox" className="rounded-md border border-zinc-300 bg-white px-4 py-2 font-medium text-zinc-900 hover:bg-zinc-100">
+            Go to the inbox
+          </Link>
+        )}
+        <Link href="/integrations#shop" className="text-sm text-zinc-600 underline">
+          Shop and chat box settings
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 /** The chat box on the shop's pages: on or off, colour, first message, WhatsApp and Telegram buttons. */
 function ChatSettings({ shop, editable, onSaved }: { shop: Shop; editable: boolean; onSaved: () => void }) {

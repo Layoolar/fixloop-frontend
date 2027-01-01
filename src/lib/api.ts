@@ -163,6 +163,8 @@ export interface SetupStatus {
   complete: boolean;
   /** Level 1 is done: customers can reach them and answers come from Knowledge. */
   live: boolean;
+  /** A WooCommerce shop is connected, so order questions are answered without connecting an app. */
+  shop: boolean;
 }
 
 export interface SiteImport {

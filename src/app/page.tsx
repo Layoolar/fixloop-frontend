@@ -11,7 +11,7 @@ const DESCRIPTION = `AI support agent for WhatsApp, Telegram and Slack. Answers 
 
 export const metadata = pageMetadata({ title: `AI support agent for WhatsApp, Telegram and Slack | ${N}`, description: DESCRIPTION, path: "/", og: "home" });
 
-const CHANNELS = ["WhatsApp", "Telegram", "Slack", "Zendesk", "Intercom", "Freshdesk", "HubSpot"];
+const CHANNELS = ["WhatsApp", "Telegram", "Slack", "Zendesk", "Intercom", "Freshdesk", "HubSpot", "WooCommerce"];
 
 const STEPS = [
   { title: "A message comes in", text: `${N} sorts it and suggests an answer from your website and files in seconds.` },
@@ -37,13 +37,14 @@ const RECEIVED = [
   "The diagnosis, evidence summary and draft reply",
   "The text of each SQL query and its row count",
   "File names, line counts and the pull request link",
+  "From a connected WooCommerce shop: products, the pages you choose, and the order a customer asks about",
 ];
 
 const FAQ = [
   { q: "Can it message my customers by itself?", a: "A person approves every answer. You can also turn on a short “we got your message” note." },
   { q: "Can it change my database?", a: "You give it a read-only Postgres user. Jobs that write code never get the database connection." },
   { q: "What do I need to start?", a: "Only a channel your customers use. Add your website or files and suggested answers arrive in about 5 minutes. No GitHub and no Claude key needed to start." },
-  { q: "Do I need a developer?", a: "Not to start. To answer questions about orders and accounts, and to fix bugs, connect your app's code: send your developer a link and they finish it in a few minutes." },
+  { q: "Do I need a developer?", a: "Not to start. To answer questions about orders and accounts, and to fix bugs, connect your app's code: send your developer a link and they finish it in a few minutes. On WooCommerce, one plugin answers order questions without a developer." },
   { q: "How much does it cost?", a: `${N} is free during early access. Investigations run in your own GitHub Actions and use Claude on your own Anthropic account, with a trial of ours to start.` },
 ];
 
@@ -152,6 +153,30 @@ export default function LandingPage() {
             <p>{l.text}</p>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="shops" className={`${wrap} pt-16`}>
+        <div className="grid items-center gap-x-16 gap-y-8 rounded-[14px] bg-[#ddf0e6] p-7 sm:p-9 lg:grid-cols-2 lg:p-14">
+          <div>
+            <h2 id="shops" className="text-balance text-[clamp(1.75rem,3.2vw,2.5rem)] leading-[1.1] font-semibold tracking-[-0.03em]">
+              Run a WooCommerce shop? Answer “where is my order?” with the real status
+            </h2>
+            <p className="mt-4 max-w-[520px]">
+              Install one plugin. {N} answers from your orders, products and pages, and puts a chat box on your shop. No developer needed.
+            </p>
+            <Link href="/for/woocommerce" className={`mt-6 ${darkButton}`}>
+              See how it works for shops
+            </Link>
+          </div>
+          <figure className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-5 text-base leading-snug sm:p-6">
+            <figcaption className="text-[15px] text-[#4a655a]">Example chat on a shop</figcaption>
+            <p className="max-w-[88%] self-end rounded-xl rounded-br-[3px] bg-[#0f2e24] px-4 py-3 text-white">Where is order 1042? My email is ada@example.com</p>
+            <p className="max-w-[88%] self-start rounded-xl rounded-bl-[3px] bg-[#edf4f0] px-4 py-3">
+              Hi Ada, your two blue mugs shipped on Tuesday with DHL. You can follow the parcel with the tracking link.
+            </p>
+            <p className="text-[15px] text-[#4a655a]">The email matched the order, and a person approved the reply.</p>
+          </figure>
+        </div>
       </section>
 
       <section id="how" className={`${wrap} py-20 lg:py-28`}>

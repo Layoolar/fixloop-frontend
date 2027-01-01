@@ -38,7 +38,7 @@ export default function ProgressPage({ params }: { params: Promise<{ token: stri
           {done} of {p.steps.length} done{p.complete ? ". Everything is set up." : p.live ? ". Live: customers can reach the team." : "."}
         </p>
       </div>
-      {[1, 2].map((level) => (
+      {[1, 2].filter((level) => p.steps.some((s) => s.level === level)).map((level) => (
         <section key={level} className="flex flex-col gap-2">
           <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-400">{level === 1 ? "Start answering" : "Connect the app"}</h2>
           <ul className="flex flex-col gap-2">

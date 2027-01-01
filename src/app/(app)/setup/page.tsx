@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
-import { api, can, errorMessage, type Connections, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type WorkspaceInfo } from "@/lib/api";
+import { api, can, errorMessage, type Connections, type Integrations, type ReposResponse, type SetupStatus, type SetupStep, type Shop, type WorkspaceInfo } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PRODUCT } from "@/lib/product";
 import { CopyButton } from "@/components/CopyButton";
@@ -85,6 +85,7 @@ export default function SetupPage() {
   const repoQuery = useApi<ReposResponse>("/github/repositories", 10000);
   const ws = useApi<WorkspaceInfo>("/workspace");
   const conns = useApi<Connections>("/connections", 10000);
+  const shopQuery = useApi<{ shop: Shop | null }>("/shops", 10000);
   const me = useMe();
   // A reminder email links to ?step=<key>: open that step.
   const [picked, setPicked] = useState<Key | null>(() => {
@@ -93,7 +94,7 @@ export default function SetupPage() {
   });
   // The step shown first stays on screen when it finishes, so nobody is pulled away mid-task;
   // "Next" moves on.
-  const [pinned, setPinned] = useState<Key | null>(null);
+  const [pinned, setPinned] = useState<Key | "live" | null>(null);
   const { reload: r1 } = status;
   const { reload: r2 } = integ;
   const { reload: r3 } = repoQuery;
@@ -109,14 +110,18 @@ export default function SetupPage() {
   if (!status.data || !integ.data || !repoQuery.data) return error ? <ErrorText>{error}</ErrorText> : <Spinner />;
   // A developer who joined through "Send to my developer" sees only the technical steps.
   const devView = me?.role === "developer";
-  const steps = devView ? status.data.steps.filter((s) => s.level === 2) : status.data.steps;
+  // A shop is finished after "Start answering". The app steps come back if they start connecting one.
+  const githubStep = status.data.steps.find((s) => s.key === "github");
+  const shopOnly = !devView && status.data.shop && githubStep?.state === "todo" && status.data.steps.find((s) => s.key === picked)?.level !== 2;
+  const steps = devView ? status.data.steps.filter((s) => s.level === 2) : shopOnly ? status.data.steps.filter((s) => s.level === 1) : status.data.steps;
   const devDone = devView && steps.every((s) => s.state === "done");
-  const firstOpen = steps.find((s) => s.state !== "done")?.key ?? "connection_test";
+  const firstOpen = steps.find((s) => s.state !== "done")?.key ?? (shopOnly ? "live" : "connection_test");
   if (pinned === null) setPinned(firstOpen);
   const level2Open = steps.find((s) => s.level === 2 && s.state !== "done")?.key ?? "github";
-  const links = supportLinks(integ.data, conns.data);
-  const current = picked ?? pinned ?? firstOpen;
-  const step = steps.find((s) => s.key === current)!;
+  const shop = shopQuery.data?.shop ?? null;
+  const links = supportLinks(integ.data, conns.data, shop);
+  const step = steps.find((s) => s.key === (picked ?? pinned ?? firstOpen)) ?? steps.at(-1)!;
+  const current = step.key;
   const index = steps.findIndex((s) => s.key === current);
   const doneCount = steps.filter((s) => s.state === "done").length;
   const repos = repoQuery.data.repositories;
@@ -148,8 +153,8 @@ export default function SetupPage() {
               key={s.key}
               type="button"
               onClick={() => setPicked(s.key)}
-              aria-current={s.key === current ? "step" : undefined}
-              className={`rounded-full px-3 py-1 text-sm ${s.key === current ? "bg-zinc-900 text-white" : s.state === "done" ? "bg-emerald-50 text-emerald-800" : s.state === "action_needed" ? "bg-amber-50 text-amber-800" : "bg-zinc-100 text-zinc-600"}`}
+              aria-current={s.key === current && !showLive ? "step" : undefined}
+              className={`rounded-full px-3 py-1 text-sm ${s.key === current && !showLive ? "bg-zinc-900 text-white" : s.state === "done" ? "bg-emerald-50 text-emerald-800" : s.state === "action_needed" ? "bg-amber-50 text-amber-800" : "bg-zinc-100 text-zinc-600"}`}
             >
               {s.state === "done" ? "✓" : s.state === "action_needed" ? "!" : i + 1} {SHORT[s.key]}
             </button>
@@ -176,7 +181,7 @@ export default function SetupPage() {
           </p>
         </section>
       ) : showLive ? (
-        <LiveScreen links={links} level2Done={status.data.complete} onConnectApp={() => setPicked(level2Open)} />
+        <LiveScreen links={links} shop={shop} level2Done={status.data.complete && !shopOnly} onConnectApp={() => setPicked(level2Open)} />
       ) : (
         <section className="flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-6">
           <div className="flex flex-col gap-1">
@@ -198,7 +203,7 @@ export default function SetupPage() {
             </ProblemBox>
           ) : null}
 
-          <StepBody step={step} data={{ integ: integ.data, conns: conns.data, links, repos: repoQuery.data, workspaceName: ws.data?.workspace.name ?? "" }} home={home} common={common} reload={reload} />
+          <StepBody step={step} data={{ integ: integ.data, conns: conns.data, shop, links, repos: repoQuery.data, workspaceName: ws.data?.workspace.name ?? "" }} home={home} common={common} reload={reload} />
 
           {step.fix && step.state !== "done" && (
             <Fold label="Show developer details">
@@ -212,11 +217,11 @@ export default function SetupPage() {
             <Button variant="ghost" disabled={index === 0} onClick={() => setPicked(steps[index - 1]?.key ?? null)}>
               ← Back
             </Button>
-            {status.data.live && step.level === 1 && steps[index + 1]?.level === 2 ? (
+            {status.data.live && step.level === 1 && steps[index + 1]?.level !== 1 ? (
               <Button
                 onClick={() => {
                   setPicked(null);
-                  setPinned(level2Open);
+                  setPinned(shopOnly ? "live" : level2Open);
                 }}
               >
                 Finish →
@@ -246,7 +251,7 @@ function StepBody({
   reload,
 }: {
   step: SetupStep;
-  data: { integ: Integrations; conns: Connections | null; links: ReturnType<typeof supportLinks>; repos: ReposResponse; workspaceName: string };
+  data: { integ: Integrations; conns: Connections | null; shop: Shop | null; links: ReturnType<typeof supportLinks>; repos: ReposResponse; workspaceName: string };
   home: ReposResponse["repositories"][number] | undefined;
   common: Common;
   reload: () => void;
@@ -256,7 +261,7 @@ function StepBody({
       return (
         <div className="flex flex-col gap-4">
           <p className="text-zinc-700">Pick the app your customers already use to contact you. Their messages land in your {PRODUCT.name} inbox. You can add more later.</p>
-          <ChannelTiles integ={data.integ} conns={data.conns} onChange={reload} />
+          <ChannelTiles integ={data.integ} conns={data.conns} shop={data.shop} onChange={reload} />
           <Fold label="Why we need this">
             <p>{PRODUCT.name} reads the messages customers send there, sorts them and suggests an answer. You approve every answer before it&apos;s sent.</p>
           </Fold>

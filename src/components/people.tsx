@@ -15,7 +15,7 @@ export const TRUST_HELP: Record<TrustLevel, string> = {
   internal: "The agent may share technical details. Replies are written to a teammate.",
   client_staff: "The agent shares only this client's data.",
   verified_customer: "The agent shares only this person's own records.",
-  unverified: "The agent shares no account details until someone is linked or verified.",
+  unverified: "The agent shares no account details until someone is linked or verified. WooCommerce orders are checked by order number and contact instead.",
 };
 
 const ROLE_LABEL: Record<ContactRole, string> = {

@@ -34,12 +34,13 @@ export default function PrivacyPage() {
         <h2>What we collect</h2>
         <ul>
           <li><b>Your account:</b> name, email address and a hashed password (or your sign-in details), your workspace and your teammates&apos; roles.</li>
-          <li><b>Support messages:</b> messages from the channels you connect (WhatsApp, Telegram, Slack, helpdesks), and the sender details those channels provide, such as a name, phone number or user ID. Card numbers are masked before saving; emails and phone numbers can be masked too.</li>
+          <li><b>Support messages:</b> messages from the channels you connect (WhatsApp, Telegram, Slack, helpdesks, the chat box on a shop), and the sender details those channels provide, such as a name, phone number or user ID. Card numbers are masked before saving; emails and phone numbers can be masked too.</li>
           <li><b>Work results:</b> issues, diagnoses, draft replies, the text of database queries with their row counts, and file names of fixes.</li>
           <li><b>Your content:</b> knowledge articles, pages imported from your website, files you upload, clients and people you add.</li>
+          <li><b>From a connected WooCommerce shop:</b> products, the pages the shop owner chooses, and, when a customer asks about an order and gives its number with the matching email or phone, that order&apos;s status, dates, items, shipping method, tracking and total. Never the address or payment details.</li>
           <li><b>Connection details:</b> tokens for the channels and tools you connect, encrypted at rest.</li>
           <li><b>Setup events:</b> which setup steps started, finished or failed, without personal data, so we can improve setup.</li>
-          <li><b>Cookies:</b> one sign-in cookie that keeps you logged in. We use no advertising or tracking cookies.</li>
+          <li><b>Cookies:</b> one sign-in cookie that keeps you logged in. We use no advertising or tracking cookies. The chat box on a shop sets no cookies. It keeps a random ID in the visitor&apos;s browser after they write their first message, so they can see the reply later. Loading it gives us the visitor&apos;s IP address.</li>
         </ul>
 
         <h2>What we never receive</h2>

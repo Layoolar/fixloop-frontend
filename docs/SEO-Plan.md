@@ -63,7 +63,7 @@ Who it's for, in order: startup and SaaS founders (technical or not), software t
 - [x] `/slack`: Slack support agent (Add to Slack, client channels)
 - [x] `/for/saas`: for software teams (investigations in your GitHub, read-only database, fix pull requests)
 - [x] `/for/agencies`: for teams supporting B2B clients in chat groups (one group per client, client isolation)
-- [x] `/for/woocommerce`: only when the plugin ships (Phases 29–33); until then a short waitlist page, `noindex`
+- [x] `/for/woocommerce`: full page, indexed and in the sitemap (plugin ships with Phase 33); it replaced the waitlist page
 - [x] Each page: the minimum content bar (intro with problem and outcome, 3–5 blocks, 3+ real FAQs with `FAQPage` data, `BreadcrumbList`, links to related pages and sign-up)
 - [x] Home links to every landing page; footer "Solutions" list
 
